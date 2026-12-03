@@ -1,0 +1,23 @@
+# LaTeX build artifacts (keep .tex, .cls, .sty, .bib, figures, and final PDF)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.mtc*
+*.maf
+*.mlf*
+*.mlt*
+*.bak
+*-eps-converted-to.pdf
+build/

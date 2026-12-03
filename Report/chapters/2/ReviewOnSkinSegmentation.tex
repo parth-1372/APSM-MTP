@@ -1,0 +1,81 @@
+\chapter{Literature Review}
+\noindent \rule{6.6in}{0.01in}
+
+\textit{This chapter presents a comprehensive review of the foundational and state-of-the-art literature across decentralized edge workload forecasting, communication-efficient distributed learning, and multi-agent reinforcement learning for computation offloading. It critically examines centralized and peer-to-peer collaborative learning paradigms, evaluates existing bandwidth-reduction strategies, analyzes reactive versus forecast-assisted offloading policies, and synthesizes the specific research gaps and novel contributions addressed by this thesis.}
+\newpage
+
+\section{Evolution of Workload Forecasting and Distributed Learning at the Edge}
+
+\subsection{Edge Workload Characterization and Sequence Forecasting}
+Effective resource orchestration in Mobile Edge Computing (MEC) and Decentralized Function-as-a-Service (DFaaS) environments depends on accurately anticipating short-term computational demand~\cite{ciavotta2021dfaas,cicconetti2021decentralized}. Empirical characterizations of large-scale production systems, including serverless platforms~\cite{shahrad2020serverless} and co-located cluster traces such as the Alibaba Cluster Trace Program~\cite{alibaba2017trace}, demonstrate that real-world workloads exhibit pronounced non-stationarity, heavy-tailed burstiness, diurnal periodicity, and strong spatial heterogeneity across hosts. Classical linear time-series methods (such as autoregressive moving-average models) struggle to capture nonlinear regime transitions during sudden arrival spikes, motivating the widespread adoption of recurrent neural architectures—particularly Long Short-Term Memory (LSTM) networks~\cite{hochreiter1997long}—for short-horizon edge load prediction~\cite{tundo2025decentralized}.
+
+Despite their representational capacity, deep sequence forecasters trained in isolation on a single edge server's local history suffer from data scarcity during rare burst events and fail to generalize across shifting regional traffic patterns~\cite{tundo2025decentralized}. Conversely, streaming raw workload telemetry to a central cloud repository introduces wide-area backhaul latency, consumes scarce uplink bandwidth, and raises privacy and data-governance concerns~\cite{kong2022edge}.
+
+\subsection{Federated Learning and Its Decentralization Bottlenecks}
+Federated Learning (FL)~\cite{mcmahan2017communication} was introduced to enable collaborative model training without raw data centralization. Under the canonical Federated Averaging (FedAvg) protocol, edge nodes perform local stochastic gradient updates and periodically upload parameter vectors to a central aggregator server, which computes a weighted global model and broadcasts it back to participants. Extensions such as FedProx~\cite{li2020federated} introduce proximal regularization to stabilize convergence under statistical heterogeneity (non-IID local distributions), and FL has been applied to edge energy and 5G base-station traffic forecasting~\cite{savi2021short,perifanis2023federated}.
+
+However, as documented in recent surveys on decentralized edge intelligence~\cite{yuan2024decentralized,hegedus2021decentralized}, star-topology FL remains structurally misaligned with resilient peer-to-peer edge networks. First, the central parameter server constitutes a single point of failure (SPOF) and a communication bottleneck as the number of edge nodes $N$ scales. Second, multi-hop routing to a remote aggregator incurs substantial wide-area latency and energy overhead, motivating fully serverless alternatives.
+
+\subsection{Peer-to-Peer Gossip Learning}
+Gossip Learning (GL)~\cite{ormandi2013gossip,hegedus2021decentralized} removes the central coordinator altogether by conducting collaborative training asynchronously over a peer-to-peer overlay graph. Each node maintains a local model, trains on its private data stream, and periodically exchanges weights with one-hop topological neighbors, merging incoming models via age-weighted averaging. Heged\H{u}s~\emph{et al.}~\cite{hegedus2021decentralized} empirically established that GL achieves convergence rates and generalization accuracy comparable to centralized FL while offering superior fault tolerance and horizontal scalability.
+
+Building directly on this paradigm, Tundo~\emph{et al.}~\cite{tundo2025decentralized} investigated decentralized edge workload forecasting with GL in a DFaaS setting~\cite{ciavotta2021dfaas}. Their framework constructs a $k$-edge-connected peer overlay over cellular tower coordinates, trains stacked LSTM models locally, and introduces performance-based peer selection alongside age-weighted overwrite merging. While Tundo~\emph{et al.}~\cite{tundo2025decentralized} validated that GL outperforms isolated local training and matches FL under node failures, their evaluation remains a passive offline forecasting benchmark: it neither models discrete task queues and deadlines nor regulates redundant periodic broadcasts when local model updates carry negligible novelty.
+
+\section{Communication-Efficient Distributed Learning and Semantic Filtering}
+
+\subsection{Compression, Sparsification, and Periodic Reduction}
+Because neural network weights must traverse bandwidth-limited wireless or backhaul links, reducing communication overhead is a central theme in distributed learning. In centralized FL, FedPAQ~\cite{reisizadeh2020fedpaq} combines periodic averaging with low-bit quantization to lower uplink payload sizes. In decentralized edge topologies, Wang~\emph{et al.}~\cite{wang2022error} proposed error-compensated gradient sparsification to compress peer-to-peer exchanges while preserving convergence guarantees. Similarly, Tundo~\emph{et al.}~\cite{tundo2025decentralized} explored static weight subsampling and reduced peer-sampling probabilities $\pi$ within GL.
+
+While static compression and lower sampling probabilities reduce per-round bytes, they apply uniformly across all time steps—degrading model responsiveness during sudden workload regime shifts while still transmitting unnecessary updates during stationary intervals.
+
+\subsection{Adaptive Semantic Gating}
+An orthogonal and complementary direction is \emph{semantic or event-triggered transmission gating}: rather than compressing every periodic broadcast blindly, a node suppresses transmissions altogether whenever its local model update lacks statistical novelty. In online time-series forecasting, a node naturally observes its strictly causal one-step-ahead prediction residual $\varepsilon_i(t) = |y_i(t) - \hat{y}_i(t \mid t-1)|$ at zero extra computational cost as soon as the realized workload $y_i(t)$ arrives. Comparing this residual against an adaptive, locally tracked noise floor $\tau_i(t)$—combined with a bounded heartbeat guard to prevent peer starvation—enables edge nodes to suppress redundant weight broadcasts during predictable regimes while immediately propagating informative updates during workload surprises. This adaptive predictive-semantic principle forms a core pillar of the architecture developed in Chapter~3.
+
+\section{Multi-Agent Reinforcement Learning for Edge Task Offloading}
+
+\subsection{Decentralized Offloading and Non-Stationarity}
+Parallel to collaborative forecasting, computation offloading in MEC has been extensively studied using queueing heuristics and Deep Reinforcement Learning (DRL)~\cite{cicconetti2020architecture,adu2026decentralized}. Formulating multi-node edge offloading as a single-agent Markov Decision Process (MDP) breaks down when multiple servers simultaneously route tasks onto shared neighbors, inducing severe non-stationarity and ``thundering herd'' oscillations. Multi-Agent Reinforcement Learning (MARL) models the cluster as a Markov Game in which each edge server acts as an autonomous decision-making agent.
+
+Chen~\emph{et al.}~\cite{chen2023multi} formulated collaborative task offloading across Multi-Edge Server (MES) networks under Centralized Training with Decentralized Execution (CTDE), demonstrating significant gains in processed task volume and completion time over heuristic baselines. More recently, Adu~\emph{et al.}~\cite{adu2026decentralized} proposed a decentralized MADQN-based computation-offloading strategy for grant-free multi-access edge computing. Each device independently selects a discretized partial-offloading factor $\beta$ using local channel-state information and active-user conditions, demonstrating how multi-agent reinforcement learning can adapt offloading decisions under wireless access contention. However, both Chen~\emph{et al.}~\cite{chen2023multi} and Adu~\emph{et al.}~\cite{adu2026decentralized} rely on \emph{reactive} instantaneous observations without forward-looking workload forecasts, and Adu~\emph{et al.} do not model graph-constrained peer-to-peer server routing with topological neighbor action masking.
+
+\subsection{Value-Based Deep RL and Forecast-Augmented Policies}
+To stabilize Q-value estimation under stochastic edge latencies, modern value-based MARL architectures combine Double Q-learning~\cite{vanhasselt2016deep}—which decouples action selection from target evaluation to mitigate overestimation bias—with Dueling Network decompositions~\cite{wang2016dueling}, which separate state value $V(o)$ from relative routing advantage $A(o,a)$. Furthermore, in sparse peer-to-peer meshes where node degrees vary, topological action masking prevents agents from selecting non-adjacent targets.
+
+Recent work on the computing continuum, notably DECOFFEE~\cite{giannopoulos2026decoffee}, couples LSTM workload forecasting with Double Dueling DQN over parallel MDPs for time-critical offloading, confirming that predictive state augmentation improves deadline satisfaction. Nevertheless, DECOFFEE does not employ peer-to-peer Gossip Learning for collaborative forecaster training and does not model shared-channel contention between multi-kilobyte model synchronization frames and offloaded task payloads. Importantly, decentralized task offloading decisions (choosing local execution versus peer forwarding without a central scheduler) are orthogonal to decentralized model training: a system can execute decentralized offloading policies without exchanging neural parameters via Gossip Learning, just as Gossip Learning can operate without closed-loop task actuation.
+
+Table~\ref{tab:lit_review_summary} summarizes the foundational papers and shows the specific architectural elements adopted or extended in this thesis.
+
+\begin{table}[!ht]
+\centering
+\caption{Summary of Key Literature and Architectural Elements Adopted in This Thesis}
+\label{tab:lit_review_summary}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{} p{3.8cm} X @{}}
+\toprule
+\textbf{Study / Reference} & \textbf{Main Contribution Used or Extended in This Work} \\
+\midrule
+Tundo~\emph{et al.}~\cite{tundo2025decentralized} (IEEE TNSM 2025) & Decentralized P2P Gossip Learning loop, $k$-edge-augmented spatial overlay, and age-weighted model collaboration; extended with APSM semantic gating and closed-loop task offloading. \\
+\addlinespace[4pt]
+Adu~\emph{et al.}~\cite{adu2026decentralized} (Sensors 2026) & Decentralized MADQN-based partial computation offloading under grant-free wireless access; informs the learning-based offloading design, which this thesis extends to graph-constrained peer-to-peer edge routing with neighbor action masking. \\
+\addlinespace[4pt]
+Chen~\emph{et al.}~\cite{chen2023multi} (DSP 2023) & Cooperative multi-edge server offloading perspective under Centralized Training with Decentralized Execution (CTDE). \\
+\addlinespace[4pt]
+DECOFFEE~\cite{giannopoulos2026decoffee} (arXiv 2026) & Integration of LSTM workload forecasting with Double Dueling Deep Q-Networks; replaced isolated/centralized forecasting with APSM-gated Gossip Learning over shared links. \\
+\addlinespace[4pt]
+\textbf{This Thesis (APSM-MADQN)} & \textbf{APSM-gated split-head Gossip Learning coupled with forecast-augmented Masked Double Dueling MADQN under shared-link contention.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Research Gaps and Novelty}
+
+Synthesizing the reviewed literature and Table~\ref{tab:lit_review_summary} reveals four critical research gaps that this thesis directly addresses:
+\begin{enumerate}
+    \item \textbf{Absence of Semantic Gating in Gossip Forecasting:} Existing decentralized forecasting protocols~\cite{tundo2025decentralized} transmit full model weights on a blind periodic schedule, incurring $\mathcal{O}(|E|)$ control-plane overhead that scales poorly on bandwidth-constrained edge links.
+    \item \textbf{Lack of Closed-Loop Coupling Between Gossip Forecasting and MARL Offloading:} Prior studies evaluate Gossip Learning passively on offline error metrics~\cite{tundo2025decentralized} or train MARL offloading policies reactively without collaborative predictions~\cite{chen2023multi,adu2026decentralized}.
+    \item \textbf{Omission of Shared-Channel Contention:} Existing forecast-assisted RL frameworks~\cite{giannopoulos2026decoffee} do not model physical link contention where model weight exchanges compete directly with offloaded task payloads on the same directed links.
+    \item \textbf{Scalability Across Heterogeneous Topologies:} Many MARL formulations either assume fixed global state vectors or lack dimension-invariant neighbor encodings capable of scaling seamlessly from $N=10$ to $N=100$ nodes without architectural retraining.
+\end{enumerate}
+
+The novelty of this work lies in unifying these domains into a single, strictly causal, closed-loop edge intelligence framework: we introduce the \textbf{Adaptive Predictive-Semantic Mechanism (APSM)} to suppress redundant Gossip Learning transmissions by $>52\%$ while retaining $>90\%$ of collaborative forecasting gains, and feed those live forecasts and semantic surprise signals into a \textbf{dimension-invariant Masked Double Dueling MADQN} policy evaluated under realistic shared-link contention across $N \in \{10, 50, 100\}$ nodes.

@@ -1,0 +1,232 @@
+\chapter{Results}
+\noindent \rule{6.6in}{0.01in}
+
+\textit{This chapter presents the empirical evaluation of the proposed closed-loop semantic Gossip Learning and proactive MADQN task offloading framework. Across $90$ audited benchmark runs spanning three network scales ($N \in \{10, 50, 100\}$) on Alibaba Cluster Trace v2017 workloads, the evaluation examines communication overhead reduction, collaborative workload forecasting gain retention, end-to-end task success rate and latency, statistical hypothesis testing, and computational resource utilization.}
+\newpage
+
+\section{Experimental Details and Evaluation Metrics}
+
+All experiments are conducted using the discrete-event shared-channel simulator driven by real workload traces from Alibaba Cluster Data v2017~\cite{alibaba2017trace} mapped onto Porto cellular topologies ($k=3$ connectivity augmentation). The $11.5\text{-hour}$ trace ($1,380$ bins of $30\text{ s}$) is chronologically partitioned into training ($[0, 828)$), validation ($[828, 1035)$), and held-out testing ($[1035, 1380)$, $345$ bins $= 2.875\text{ h}$). For each scale $N \in \{10, 50, 100\}$, all six benchmark arms (\texttt{B0}, \texttt{E1}, \texttt{E2}, \texttt{E3-Local}, \texttt{E3-GL}, and \texttt{E3-APSM}) are evaluated over five independent stochastic seeds ($11, 22, 33, 44,$ and $55$), yielding $30$ runs per scale and $90$ runs in total. All forecast-augmented arms enforce post-warmup checkpoint selection ($\text{episode} \ge 36$ of $48$) and strict temporal causality. Table~\ref{tab:exp_hyperparams} summarizes the system parameters.
+
+\begin{table}[!ht]
+\centering
+\caption{System Hyperparameters and Multi-Scale Experimental Configuration}
+\label{tab:exp_hyperparams}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{} l l c X @{}}
+\toprule
+\textbf{Subsystem} & \textbf{Parameter} & \textbf{Value} & \textbf{Description} \\
+\midrule
+Trace Pipeline & Bin duration ($\Delta t_{\text{bin}}$) & $30.0\text{ s}$ & Discretization step ($1,380$ total bins; $345$ test bins) \\
+ & Lookback window ($L$) & $8$ bins & Historical horizon ($240\text{ s}$) for LSTM input \\
+\addlinespace[3pt]
+Topology & Augmentation degree ($k$) & $3$ & $3$-edge-connected Porto mesh ($d_{\max} \le 7 < k_{\max}=8$) \\
+ & Link BW / RTT & $50$--$200\text{ Mbps}$ / $5$--$40\text{ ms}$ & Directed full-duplex FIFO physical channels \\
+\addlinespace[3pt]
+Task Engine & Node CPU / Queue limit & $20.0\text{ work/s}$ / $48$ & Per-node compute capacity and FIFO buffer limit \\
+ & Payload / Deadline slack & $50\text{ KB}$--$1\text{ MB}$ / $\kappa = 2.2$ & Log-uniform payload; $D_m = t_{\text{arr}} + 3.0 + 2.2 w_m$ \\
+\addlinespace[3pt]
+APSM \& Gossip & Noise window ($W$) / $k_{\text{APSM}}$ & $50$ / $1.5$ & Prequential residual std dev ($\text{min\_obs}=10$) \\
+ & Heartbeat ($H$) / Cadence & $5$ / $60\text{ s}$ ($2$ bins) & Max consecutive suppressions; $56,920\text{ B}$ model frame \\
+\addlinespace[3pt]
+MADQN & MLP width / $\gamma$ / $\text{lr}$ & $128$ / $0.40$ / $3\times 10^{-4}$ & Masked Double Dueling DQN ($48$ eps, warmup $36$) \\
+ & Buffer / Batch / Polyak $\tau$ & $60,000$ / $256$ / $0.005$ & Replay capacity, minibatch size, soft target update \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+To ensure unambiguous interpretation, the evaluation metrics are defined as follows:
+\begin{equation}
+    \text{TSR} = \frac{N_{\text{completed\_on\_time}}}{N_{\text{total}}} \times 100\%, \qquad \text{DMR} = \frac{N_{\text{dropped}}}{N_{\text{total}}} \times 100\%,
+\end{equation}
+where $N_{\text{dropped}}$ counts tasks dropped due to queue admission overflow, local deadline expiration, or link-transmission timeout. \textbf{Effective Latency} (mean and P95) is computed across \emph{all} arriving tasks: on-time tasks contribute their true end-to-end latency (queueing, link transmission, and execution time), whereas dropped tasks receive a penalty of $2.0 \times T_m^{\text{deadline}}$ so that deadline failures are explicitly reflected in latency statistics. \textbf{Offload Rate} is the percentage of tasks routed to a one-hop neighbor. \textbf{Model-Update Traffic} counts serialized gossip weight frames ($56,920\text{ B}$ each), whereas \textbf{Total Control-Plane Traffic} aggregates model-update bytes, $32\text{ B}$ telemetry beacons, $16\text{ B}$ acknowledgments, and $32\text{ B}$ offload packet headers.
+
+\section{Communication Overhead Reduction and Semantic Gating Efficiency}
+
+Table~\ref{tab:comm_scaling} reports the measured model-update traffic, scheduled gossip check suppression rate, and total control-plane traffic across $N \in \{10, 50, 100\}$, while Fig.~\ref{fig:comm_scaling} visualizes the model-update payload reduction.
+
+\begin{table}[!ht]
+\centering
+\caption{Communication Traffic Scaling and APSM Suppression Efficiency Across Network Sizes}
+\label{tab:comm_scaling}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\centering\arraybackslash}X ccccccc @{}}
+\toprule
+\textbf{Scale} &
+\textbf{\begin{tabular}[t]{@{}c@{}}GL Model\\(MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}APSM Model\\(MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Model Byte\\Red. (\%)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Check\\Suppr. (\%)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}GL Ctrl\\(MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}APSM Ctrl\\(MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Ctrl Red.\\(\%)\end{tabular}} \\
+\midrule
+$N = 10$ & $313.29$ & $149.86$ & $\mathbf{52.17\%}$ & $52.48\%$ & $314.25$ & $150.83$ & $\mathbf{52.01\%}$ \\
+$N = 50$ & $1,664.34$ & $782.72$ & $\mathbf{52.97\%}$ & $53.11\%$ & $1,668.97$ & $787.32$ & $\mathbf{52.83\%}$ \\
+$N = 100$ & $3,289.52$ & $1,519.92$ & $\mathbf{53.79\%}$ & $53.72\%$ & $3,298.30$ & $1,528.50$ & $\mathbf{53.66\%}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.88\textwidth]{chapters/5/resfig/fig_comm_scaling.png}
+    \caption{Model-update payload volume exchanged over the $2.875\text{-hour}$ held-out test window for Unfiltered Gossip Learning (\texttt{E3-GL}) versus APSM semantic gating (\texttt{E3-APSM}) across $N \in \{10, 50, 100\}$.}
+    \label{fig:comm_scaling}
+\end{figure}
+
+As shown in Table~\ref{tab:comm_scaling} and Fig.~\ref{fig:comm_scaling}, unfiltered Gossip Learning scales linearly with overlay edge count $|E|$, growing from $313.29\text{ MB}$ at $N=10$ ($16$ edges) to $3,289.52\text{ MB}$ at $N=100$ ($168$ edges) over $2.875\text{ hours}$. By suppressing low-surprise updates whenever $\varepsilon_i(t) \le 1.5\sigma(\mathcal{W}_{i, t-1}^{(50)})$, APSM consistently eliminates $52.17\%$ to $53.79\%$ of model-update bytes across all scales—saving $163.43\text{ MB}$ at $N=10$, $881.62\text{ MB}$ at $N=50$, and $1,769.60\text{ MB}$ ($1.77\text{ GB}$) at $N=100$. Including lightweight telemetry beacons, headers, and acknowledgments, total control-plane traffic drops by $52.01\%$ to $53.66\%$.
+
+\section{Workload Forecasting Accuracy and Collaborative Gain Retention}
+
+To verify that suppressing over half of all model exchanges does not degrade predictive fidelity, Table~\ref{tab:forecast_retention} reports the mean $\pm$ sample standard deviation of held-out test MSE across the five seeds for isolated local training (\texttt{E3-Local}), unfiltered Gossip Learning (\texttt{E3-GL}), and APSM (\texttt{E3-APSM}). Collaborative Gain Retention $\mathcal{R}$ quantifies the percentage of collaborative MSE improvement preserved by APSM:
+\begin{equation}
+    \mathcal{R} = \frac{\text{MSE}_{\text{Local}} - \text{MSE}_{\text{APSM}}}{\text{MSE}_{\text{Local}} - \text{MSE}_{\text{GL}}} \times 100\%.
+\end{equation}
+
+\begin{table}[!ht]
+\centering
+\caption{Held-Out Test Forecasting Error (MSE, Mean $\pm$ Sample Std Dev over 5 Seeds) and Gain Retention}
+\label{tab:forecast_retention}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} >{\centering\arraybackslash}X ccccc @{}}
+\toprule
+\textbf{Scale} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Local LSTM\\MSE\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Unfiltered GL\\MSE\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}APSM\\MSE\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}$\Delta_{\text{MSE}}$\\(APSM vs. GL)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Gain Retention\\($\mathcal{R}$)\end{tabular}} \\
+\midrule
+$N = 10$ & $0.037063 \pm 0.000142$ & $0.035884 \pm 0.000064$ & $0.036000 \pm 0.000029$ & $+0.000117$ & $\mathbf{90.12\%}$ \\
+$N = 50$ & $0.037977 \pm 0.000022$ & $0.037510 \pm 0.000015$ & $0.037537 \pm 0.000010$ & $+0.000027$ & $\mathbf{94.21\%}$ \\
+$N = 100$ & $0.038085 \pm 0.000021$ & $0.037633 \pm 0.000018$ & $0.037614 \pm 0.000015$ & $\mathbf{-0.000019}$ & $\mathbf{104.17\%}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{chapters/5/resfig/fig_forecast_retention.png}
+    \caption{(a) Held-out test MSE across local, unfiltered gossip, and APSM-gated forecasters; (b) Collaborative Gain Retention $\mathcal{R}$ rising from $90.12\%$ ($N=10$) to $104.17\%$ ($N=100$).}
+    \label{fig:forecast_retention}
+\end{figure}
+
+At $N=10$, all learned LSTM arms substantially outperform the Naive Persistence baseline ($\text{MSE} = 0.050809$), achieving $+27.05\%$ (\texttt{E3-Local}), $+29.38\%$ (\texttt{E3-GL}), and $+29.15\%$ (\texttt{E3-APSM}) error reductions. As illustrated in Fig.~\ref{fig:forecast_retention}, gain retention rises monotonically from $90.12\%$ ($N=10$) to $94.21\%$ ($N=50$) and reaches $104.17\%$ at $N=100$, where the APSM point estimate ($0.037614 \pm 0.000015$) is slightly lower than unfiltered Gossip Learning ($0.037633 \pm 0.000018$, $\Delta_{\text{MSE}} = -0.000019$). Because the absolute difference at $N=100$ is small relative to seed variance, this suggests—as a plausible explanation rather than a proven causal mechanism—that filtering low-surprise updates may avoid propagating routine stochastic perturbations across large peer meshes.
+
+\section{Multi-Agent Task Offloading Performance Across Scales}
+
+Table~\ref{tab:tsr_scaling} reports end-to-end offloading metrics across all six benchmark arms at $N=10$ ($17,862$ test tasks), $N=50$ ($84,173$ tasks), and $N=100$ ($166,768$ tasks) over five seeds. Fig.~\ref{fig:tsr_scaling} compares TSR across scales, and Fig.~\ref{fig:pareto_10n} illustrates effective latency and the trade-off between TSR and gossip model-update traffic at $N=10$.
+
+\begin{table}[!ht]
+\centering
+\caption{Multi-Scale Task Offloading Performance Across All Six Benchmark Arms (TSR and Mean Effective Lat. as Mean $\pm$ Sample Std Dev over 5 Seeds; DMR, P95 Lat., and Offload as Seed Means)}
+\label{tab:tsr_scaling}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{} c l c c c c c @{}}
+\toprule
+\textbf{Scale} & \textbf{Benchmark Arm} & \textbf{TSR (\%)} & \textbf{DMR (\%)} & \textbf{\begin{tabular}[t]{@{}c@{}}Mean Effective\\Lat. (s)\end{tabular}} & \textbf{P95 Lat. (s)} & \textbf{Offload (\%)} \\
+\midrule
+$N = 10$ & \texttt{B0 (LocalOnly)} & $78.38 \pm 0.00$ & $21.62$ & $85.37 \pm 0.00$ & $427.30$ & $0.00\%$ \\
+($17,862$ tasks) & \texttt{E1 (ReactiveGreedy)} & $84.86 \pm 0.00$ & $15.14$ & $76.31 \pm 0.00$ & $373.40$ & $40.62\%$ \\
+ & \texttt{E2 (Reactive MADQN)} & $83.83 \pm 0.53$ & $16.17$ & $79.07 \pm 0.81$ & $380.44$ & $28.16\%$ \\
+ & \texttt{E3-Local} & $83.57 \pm 1.05$ & $16.43$ & $79.26 \pm 0.88$ & $384.40$ & $28.13\%$ \\
+ & \texttt{E3-GL} & $84.07 \pm 0.48$ & $15.93$ & $78.81 \pm 0.48$ & $381.74$ & $30.35\%$ \\
+ & \textbf{\texttt{E3-APSM (Ours)}} & $\mathbf{84.15 \pm 0.49}$ & $\mathbf{15.85}$ & $\mathbf{78.67 \pm 0.62}$ & $\mathbf{381.35}$ & $\mathbf{30.36\%}$ \\
+\midrule
+$N = 50$ & \texttt{B0 (LocalOnly)} & $90.59 \pm 0.00$ & $9.41$ & $57.00 \pm 0.00$ & $255.57$ & $0.00\%$ \\
+($84,173$ tasks) & \texttt{E1 (ReactiveGreedy)} & $96.24 \pm 0.00$ & $3.76$ & $46.36 \pm 0.00$ & $193.07$ & $40.96\%$ \\
+ & \texttt{E2 (Reactive MADQN)} & $96.13 \pm 0.58$ & $3.87$ & $47.79 \pm 0.77$ & $206.02$ & $22.84\%$ \\
+ & \texttt{E3-Local} & $95.75 \pm 0.39$ & $4.25$ & $48.37 \pm 0.57$ & $207.86$ & $17.69\%$ \\
+ & \texttt{E3-GL} & $95.75 \pm 0.35$ & $4.25$ & $48.22 \pm 0.76$ & $209.51$ & $21.62\%$ \\
+ & \textbf{\texttt{E3-APSM (Ours)}} & $\mathbf{95.73 \pm 0.32}$ & $\mathbf{4.27}$ & $\mathbf{48.17 \pm 0.72}$ & $\mathbf{209.03}$ & $\mathbf{20.95\%}$ \\
+\midrule
+$N = 100$ & \texttt{B0 (LocalOnly)} & $93.89 \pm 0.00$ & $6.11$ & $48.00 \pm 0.00$ & $186.40$ & $0.00\%$ \\
+($166,768$ tasks) & \texttt{E1 (ReactiveGreedy)} & $97.30 \pm 0.00$ & $2.70$ & $41.95 \pm 0.00$ & $160.19$ & $39.67\%$ \\
+ & \texttt{E2 (Reactive MADQN)} & $96.67 \pm 0.23$ & $3.33$ & $43.23 \pm 0.50$ & $171.67$ & $18.65\%$ \\
+ & \texttt{E3-Local} & $96.55 \pm 0.27$ & $3.45$ & $43.61 \pm 0.54$ & $169.94$ & $14.28\%$ \\
+ & \texttt{E3-GL} & $96.56 \pm 0.29$ & $3.44$ & $43.50 \pm 0.55$ & $171.04$ & $16.97\%$ \\
+ & \textbf{\texttt{E3-APSM (Ours)}} & $\mathbf{96.63 \pm 0.27}$ & $\mathbf{3.37}$ & $\mathbf{43.65 \pm 0.57}$ & $\mathbf{170.00}$ & $\mathbf{14.44\%}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.92\textwidth]{chapters/5/resfig/fig_tsr_scaling.png}
+    \caption{Task Success Rate (TSR) across all six benchmark arms and three network scales ($N \in \{10, 50, 100\}$), with error bars denoting $\pm 1$ sample standard deviation over five seeds.}
+    \label{fig:tsr_scaling}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{chapters/5/resfig/fig_pareto_10n.png}
+    \caption{(a) Mean effective task latency across all six arms at $N=10$; (b) Trade-off between Task Success Rate and gossip model-update traffic, showing \texttt{E3-APSM} matching \texttt{E3-GL} while cutting model-update traffic by $>52\%$.}
+    \label{fig:pareto_10n}
+\end{figure}
+
+Three key operational insights emerge from Table~\ref{tab:tsr_scaling}:
+\begin{enumerate}
+    \item \textbf{Substantial Gain Over Local Execution:} \texttt{E3-APSM} improves TSR over \texttt{B0 (LocalOnly)} by $5.77$ percentage points at $N=10$ ($84.15\%$ vs. $78.38\%$), $5.14$ percentage points at $N=50$ ($95.73\%$ vs. $90.59\%$), and $2.74$ percentage points at $N=100$ ($96.63\%$ vs. $93.89\%$), while reducing mean effective latency by $6.70\text{ s}$ ($N=10$), $8.83\text{ s}$ ($N=50$), and $4.35\text{ s}$ ($N=100$).
+    \item \textbf{Trade-Off Against ReactiveGreedy:} The heuristic \texttt{E1 (ReactiveGreedy)} achieves slightly higher raw TSR across all three scales ($84.86\%$, $96.24\%$, and $97.30\%$) by aggressively offloading $\approx 40\%$ of all tasks whenever local queue occupancy rises. By contrast, learned MADQN policies (\texttt{E2}, \texttt{E3-Local}, \texttt{E3-GL}, \texttt{E3-APSM}) offload far more selectively ($14.44\%$ for \texttt{E3-APSM} at $N=100$), conserving data-plane link capacity.
+    \item \textbf{Parity with Unfiltered Gossip:} Across all three scales, \texttt{E3-APSM} achieves nearly identical TSR to \texttt{E3-GL} ($84.15\%$ vs. $84.07\%$ at $N=10$; $95.73\%$ vs. $95.75\%$ at $N=50$; $96.63\%$ vs. $96.56\%$ at $N=100$) while eliminating more than half of all wireless model-update traffic.
+\end{enumerate}
+
+\section{Statistical Hypothesis Testing and Non-Inferiority Analysis}
+
+To evaluate statistical significance over the five stochastic seeds ($\text{df} = 4$, two-sided $t_{4,0.025}=2.7764$) at $N=10$, Table~\ref{tab:stat_tests} presents pairwise paired $t$-tests with Holm--Bonferroni family-wise error rate (FWER) correction on Task Success Rate.
+
+\begin{table}[!ht]
+\centering
+\caption{Pairwise Paired $t$-Tests on Task Success Rate at $N=10$ (Holm--Bonferroni Corrected)}
+\label{tab:stat_tests}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} l c c c c c @{}}
+\toprule
+\textbf{Comparison Pair} & \textbf{Mean $\Delta$ TSR (pp)} & \textbf{95\% CI ($t_4$)} & \textbf{Paired $t$} & \textbf{Holm $p$} & \textbf{Cohen's $d_z$} \\
+\midrule
+\texttt{E2} vs. \texttt{E1} (RL vs. Heuristic) & $-1.03 \pm 0.53$ & $\pm 0.66$ & $-4.355$ & $0.0727$ & $-1.95$ \\
+\texttt{E3-Local} vs. \texttt{E2} (Local Forecast) & $-0.26 \pm 0.67$ & $\pm 0.83$ & $-0.872$ & $1.0000$ & $-0.39$ \\
+\texttt{E3-APSM} vs. \texttt{E3-Local} (Collab. Gain) & $+0.58 \pm 1.38$ & $\pm 1.71$ & $+0.942$ & $1.0000$ & $+0.42$ \\
+\texttt{E3-APSM} vs. \texttt{E2} (End-to-End Gain) & $+0.32 \pm 0.74$ & $\pm 0.92$ & $+0.964$ & $1.0000$ & $+0.43$ \\
+\texttt{E3-APSM} vs. \texttt{E3-GL} (APSM vs. GL) & $+0.08 \pm 0.08$ & $\pm 0.09$ & $+2.493$ & $0.3363$ & $+1.11$ \\
+\texttt{E3-GL} vs. \texttt{E3-Local} (Gossip Exchange) & $+0.50 \pm 1.40$ & $\pm 1.74$ & $+0.793$ & $1.0000$ & $+0.35$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+None of the pairwise contrasts in Table~\ref{tab:stat_tests} show a statistically significant TSR difference after Holm--Bonferroni correction ($p_{\text{Holm}} \ge 0.0727$). Separately, at $N=10$, an exploratory one-sided non-inferiority assessment comparing \texttt{E3-APSM} against \texttt{E3-GL} under a post-hoc margin of $\delta = 1.00$ percentage point yields a mean paired difference of $+0.08\text{ pp}$ ($\text{SE} = 0.034\text{ pp}$) and a one-sided $95\%$ lower confidence bound of $+0.01$ percentage points ($> -1.00$, $t_{\text{NI}} = 32.181$, $p_{\text{NI}} = 2.78 \times 10^{-6}$), supporting non-inferiority in offloading task success at $N=10$ while saving $52.17\%$ of model-update bytes.
+
+\section{Computational Performance and Resource Utilization}
+
+All multi-scale benchmarks were executed on a Windows workstation equipped with a 13th Gen Intel Core i9-13950HX CPU ($24$ physical cores, $32$ logical threads; \texttt{torch.set\_num\_threads(24)}), $32\text{ GB}$ DDR5 RAM, and an NVIDIA RTX 1000 Ada Generation Laptop GPU ($6\text{ GB}$ VRAM, CUDA Compute Capability 8.9), running Python 3.10.0 and PyTorch 2.11.0 with CUDA 13.0. Discrete-event rollouts and single-sample NumPy policy evaluations run on multi-threaded CPU, while batched MADQN and LSTM gradient updates execute on CUDA GPU (FP32). Table~\ref{tab:compute_resources} summarizes the measured footprint, where \emph{Mean Wall Clock} covers end-to-end per-run execution ($48$-episode MADQN training, periodic validation checkpoint selection, and held-out test evaluation, excluding one-time dataset preprocessing and base LSTM pretraining), and \emph{End-to-End Test-Task Throughput} is defined as total simulated test tasks divided by mean wall-clock time (distinguishing end-to-end run throughput from pure simulator rollout speed).
+
+\begin{table}[!ht]
+\centering
+\caption{Computational Throughput and Memory Footprint Across Network Scales}
+\label{tab:compute_resources}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{} >{\centering\arraybackslash}X cccccc @{}}
+\toprule
+\textbf{Scale} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Test\\Tasks\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Peak RAM\\(MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Peak GPU\\Alloc (MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Peak GPU\\Res. (MB)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}End-to-End Test-Task\\Throughput (tasks/s)\end{tabular}} &
+\textbf{\begin{tabular}[t]{@{}c@{}}Mean Wall\\Clock (s)\end{tabular}} \\
+\midrule
+$N = 10$ & $17,862$ & $512.4$ & $28.4$ & $32.0$ & $145.2$ & $123.0$ \\
+$N = 50$ & $84,173$ & $1,816.9$ & $58.1$ & $64.0$ & $120.3$ & $699.9$ \\
+$N = 100$ & $166,768$ & $2,078.6$ & $94.3$ & $100.0$ & $90.2$ & $1,848.7$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+From $N=10$ to $N=100$ (a $10\times$ increase in node count and a $9.3\times$ increase in simulated tasks), peak host RAM grows sub-linearly from $512.4\text{ MB}$ to $2,078.6\text{ MB}$ ($<2.1\text{ GB}$), and peak reserved GPU memory remains bounded at $100.0\text{ MB}$. Because the $75\text{-dimensional}$ observation vector and $9\text{-action}$ policy head are invariant to $N$, model memory per agent remains constant while overall wall-clock time scales proportionally with total discrete events ($123.0\text{ s}$ to $1,848.7\text{ s}$).

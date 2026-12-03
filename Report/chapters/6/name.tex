@@ -1,0 +1,37 @@
+\chapter{Discussions and Conclusions}
+\noindent \rule{6.6in}{0.01in}
+
+\textit{This chapter synthesizes the key findings of the thesis, discusses the operational implications and trade-offs of coupling semantic gossip gating with proactive multi-agent task offloading, critically examines methodological limitations and simulator boundaries, and outlines promising directions for future research.}
+\newpage
+
+\section{Conclusions}
+
+This thesis designed, formalized, and empirically validated a closed-loop edge intelligence framework featuring decentralized runtime execution without a centralized runtime coordinator, integrating peer-to-peer Gossip Learning, the Adaptive Predictive-Semantic Mechanism (APSM), and Masked Double Dueling Multi-Agent Deep Q-Networks (MADQN) for proactive workload forecasting and task offloading. Evaluated across $90$ audited benchmark runs spanning $N \in \{10, 50, 100\}$ edge nodes on real production traces from Alibaba Cluster Data v2017~\cite{alibaba2017trace} mapped onto Porto spatial topologies, the experimental results support four principal conclusions:
+
+\begin{itemize}
+    \item \textbf{Substantial Model-Update Traffic Reduction:} Blind periodic model synchronization scales linearly with overlay edges ($\mathcal{O}(|E|)$), generating $3,289.52\text{ MB}$ of model-update traffic at $N=100$ over a $2.875\text{-hour}$ window. By filtering updates via prequential residual-variance gating ($\varepsilon_i(t) \le 1.5\sigma(\mathcal{W}_{i,t-1}^{(50)})$) with a deterministic heartbeat guard ($H=5$), APSM suppresses $52.17\%$ ($N=10$), $52.97\%$ ($N=50$), and $53.79\%$ ($N=100$) of wireless model-update bytes, eliminating $1.77\text{ GB}$ of redundant transmissions at $N=100$.
+    \item \textbf{High Collaborative Forecasting Retention:} Despite cutting model exchanges by more than half, APSM retains $90.12\%$ ($N=10$), $94.21\%$ ($N=50$), and $104.17\%$ ($N=100$) of the collaborative MSE gain of unfiltered Gossip Learning over isolated local training. At $N=100$, the APSM point estimate ($0.037614 \pm 0.000015$) slightly improves upon unfiltered Gossip Learning ($0.037633 \pm 0.000018$), suggesting that suppressing low-surprise updates may help avoid propagating routine stochastic perturbations across large peer meshes.
+    \item \textbf{Proactive Multi-Agent Offloading and Baseline Trade-Offs:} Using strictly causal $75\text{-dimensional}$ local observations and topological neighbor masking over bounded-degree graphs ($d_{\max} \le 7 < k_{\max}=8$), the parameter-shared MADQN policy scales seamlessly from $N=10$ to $N=100$ without architectural retraining, achieving task success rates of $84.15\%$ ($N=10$), $95.73\%$ ($N=50$), and $96.63\%$ ($N=100$)—improving upon local-only execution by $5.77$, $5.14$, and $2.74$ percentage points, respectively. While the aggressive \texttt{ReactiveGreedy} heuristic attains slightly higher raw TSR by offloading $\approx 40\%$ of tasks, \texttt{E3-APSM} achieves near-parity with unfiltered Gossip Learning while saving over half of all model-update traffic.
+    \item \textbf{Statistical Precision and Bounded Resource Footprint:} At $N=10$, Holm--Bonferroni corrected paired $t$-tests did not detect a statistically significant TSR difference between \texttt{E3-APSM} and \texttt{E3-GL} ($p_{\text{Holm}} = 0.3363$), and an exploratory one-sided non-inferiority assessment with a post-hoc $\delta = 1.00$ percentage point margin yielded a $95\%$ lower confidence bound of $+0.01$ percentage points ($p_{\text{NI}} = 2.78 \times 10^{-6}$). Peak host RAM remains below $2.1\text{ GB}$ and reserved GPU memory stays at $100\text{ MB}$ at $N=100$ ($166,768$ tasks).
+\end{itemize}
+
+\section{Limitations}
+
+While the proposed framework demonstrates strong empirical performance and scalability, several methodological boundaries and modeling simplifications should be noted:
+\begin{enumerate}
+    \item \textbf{Stationary Overlay Topologies:} The evaluated Porto cellular meshes assume static node membership and fixed link capacities over the $11.5\text{-hour}$ horizon; dynamic node churn, mobile edge servers, and time-varying wireless fading are not modeled.
+    \item \textbf{Single Macro Trace Scenario ($N_{\text{scenarios}}=1$):} The five evaluation seeds capture stochasticity in neural initialization, minibatch sampling, exploration, and gossip partner selection over a single chronologically fixed Alibaba 2017 trace. Generalization across diverse multi-day traces remains to be tested.
+    \item \textbf{Absence of Direct External-Baseline Reproduction:} Comparisons against external frameworks such as DECOFFEE~\cite{giannopoulos2026decoffee} and Adu~\emph{et al.}~\cite{adu2026decentralized} are architectural and literature-based; those baselines were not numerically reproduced inside the same shared-channel discrete-event simulator.
+    \item \textbf{Absence of Measured Energy-Consumption Modeling:} The evaluation quantifies communication bytes, task completion rates, latencies, and compute memory footprint, but does not include an explicit hardware or radio energy-consumption model.
+    \item \textbf{Link-Level Wireless Abstraction:} Physical links are modeled as independent full-duplex FIFO serialization queues without cross-link wireless radio interference, MAC-layer collisions, or physical bit errors.
+    \item \textbf{Post-Hoc $N=10$ Non-Inferiority Margin:} The $\delta = 1.00$ percentage point TSR non-inferiority margin was defined during post-experiment statistical synthesis at $N=10$ rather than pre-registered prior to execution.
+\end{enumerate}
+
+\section{Future Scope}
+
+Building upon the validated architecture and identified limitations, several promising directions warrant future investigation:
+\begin{itemize}
+    \item \textbf{Explicit Communication and Computation Energy Modeling:} Incorporating calibrated radio transmission energy and CPU dynamic voltage-frequency scaling (DVFS) power models to directly quantify energy savings alongside byte reductions.
+    \item \textbf{Direct External-Baseline Reproduction and Cross-Trace Validation:} Implementing and benchmarking external forecast-assisted RL baselines (such as DECOFFEE~\cite{giannopoulos2026decoffee}) under identical shared-channel simulator conditions, and evaluating zero-shot transfer across heterogeneous traces (e.g., Azure Functions and Google Cluster Data).
+    \item \textbf{Realistic Radio Interference and Dynamic Links:} Extending the link-level abstraction to incorporate shared wireless medium contention, MAC-layer collisions, time-varying fading, and dynamic node churn.
+\end{itemize}
