@@ -1,0 +1,94 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\definecolor{navy}{RGB}{24,58,104}
+\definecolor{slate}{RGB}{55,71,79}
+\definecolor{bluebg}{RGB}{236,244,253}
+\definecolor{bluebd}{RGB}{44,107,184}
+\definecolor{greenbg}{RGB}{235,248,240}
+\definecolor{greenbd}{RGB}{34,139,84}
+\definecolor{redbg}{RGB}{254,240,240}
+\definecolor{redbd}{RGB}{198,40,40}
+\definecolor{graybg}{RGB}{246,248,250}
+\definecolor{graybd}{RGB}{140,152,164}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    >=Stealth,
+    hdr/.style={
+        draw=#1, fill=#1!14, rounded corners=4pt, line width=1.0pt,
+        minimum width=7.2cm, minimum height=0.68cm, align=center,
+        font=\sffamily\bfseries\normalsize
+    },
+    srv/.style={
+        draw=redbd, fill=redbg, rounded corners=5pt, line width=1.1pt,
+        minimum width=4.6cm, minimum height=1.15cm, align=center, inner sep=5pt
+    },
+    enode/.style={
+        draw=navy, fill=white, rounded corners=4pt, line width=1.0pt,
+        minimum width=1.72cm, minimum height=1.05cm, align=center, inner sep=3pt
+    },
+    gnode/.style={
+        draw=greenbd!80!black, fill=white, rounded corners=4pt, line width=1.0pt,
+        minimum width=2.45cm, minimum height=1.1cm, align=center, inner sep=4pt
+    },
+    foot/.style={
+        draw=graybd!80, fill=graybg, rounded corners=3pt, line width=0.8pt,
+        minimum width=7.2cm, minimum height=0.6cm, align=center, font=\footnotesize\sffamily
+    },
+    flarr/.style={<->, >=Stealth, line width=1.0pt, draw=bluebd},
+    glarr/.style={<->, >=Stealth, line width=1.1pt, draw=greenbd!85!black}
+]
+
+% ================= LEFT PANEL: FEDERATED LEARNING =================
+\node[hdr=bluebd, text=navy] (fl_hdr) at (-4.25, 4.7) {Federated Learning (Centralized)};
+
+\node[srv] (agg) at (-4.25, 3.1) {%
+    \textbf{\textcolor{redbd}{Central Aggregator Server}}\\
+    \footnotesize Global Model $\bar{\bm{\theta}}$ \quad(\textcolor{redbd}{\textbf{SPOF}})
+};
+
+\node[enode] (f1) at (-7.15, 0.3) {\textbf{Node 1}\\ \footnotesize Local $\bm{\theta}_1$};
+\node[enode] (f2) at (-5.22, 0.3) {\textbf{Node 2}\\ \footnotesize Local $\bm{\theta}_2$};
+\node[enode] (f3) at (-3.28, 0.3) {\textbf{Node 3}\\ \footnotesize Local $\bm{\theta}_3$};
+\node[enode] (f4) at (-1.35, 0.3) {\textbf{Node 4}\\ \footnotesize Local $\bm{\theta}_4$};
+
+\draw[flarr] (f1.north) -- ($(agg.south west)+(0.45,0)$);
+\draw[flarr] (f2.north) -- ($(agg.south)+(-0.65,0)$);
+\draw[flarr] (f3.north) -- ($(agg.south)+(0.65,0)$);
+\draw[flarr] (f4.north) -- ($(agg.south east)+(-0.45,0)$);
+
+\node[fill=white, inner sep=2pt, font=\footnotesize\sffamily, text=bluebd] at (-4.25, 1.72)
+    {Upload $\bm{\theta}_i$ $\;\longleftrightarrow\;$ Broadcast Global $\bar{\bm{\theta}}$};
+
+\node[foot, text=slate] (fl_foot) at (-4.25, -0.85)
+    {Coordinator Bottleneck \quad$\bullet$\quad Wide-Area Sync \quad$\bullet$\quad SPOF};
+
+% ================= DIVIDER =================
+\draw[dashed, line width=1.0pt, draw=graybd] (0, 5.1) -- (0, -1.25);
+
+% ================= RIGHT PANEL: GOSSIP LEARNING =================
+\node[hdr=greenbd, text=greenbd!60!black] (gl_hdr) at (4.25, 4.7) {Gossip Learning (Decentralized)};
+
+\node[gnode] (g1) at (2.25, 3.1) {\textbf{Edge Node 1}\\ \footnotesize Model $\bm{\theta}_1$, Age $a_1$};
+\node[gnode] (g2) at (6.25, 3.1) {\textbf{Edge Node 2}\\ \footnotesize Model $\bm{\theta}_2$, Age $a_2$};
+\node[gnode] (g3) at (2.25, 0.45) {\textbf{Edge Node 3}\\ \footnotesize Model $\bm{\theta}_3$, Age $a_3$};
+\node[gnode] (g4) at (6.25, 0.45) {\textbf{Edge Node 4}\\ \footnotesize Model $\bm{\theta}_4$, Age $a_4$};
+
+\draw[glarr] (g1.east) -- (g2.west) node[midway, above=2pt, font=\scriptsize\sffamily] {P2P Merge};
+\draw[glarr] (g3.east) -- (g4.west) node[midway, below=2pt, font=\scriptsize\sffamily] {P2P Merge};
+\draw[glarr] (g1.south) -- (g3.north) node[midway, left=2pt, align=center, font=\scriptsize\sffamily] {P2P\\Merge};
+\draw[glarr] (g2.south) -- (g4.north) node[midway, right=2pt, align=center, font=\scriptsize\sffamily] {P2P\\Merge};
+\draw[glarr] (g1.south east) -- (g4.north west)
+    node[midway, fill=white, inner sep=2pt, font=\scriptsize\sffamily, text=greenbd!75!black] {1-Hop Gossip};
+
+\node[foot, text=slate] (gl_foot) at (4.25, -0.85)
+    {No Central Server \quad$\bullet$\quad Fault-Tolerant \quad$\bullet$\quad Age-Weighted Mix};
+
+\end{tikzpicture}
+\end{document}
