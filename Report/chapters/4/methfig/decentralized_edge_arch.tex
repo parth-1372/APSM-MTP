@@ -1,0 +1,111 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+\definecolor{navy}{RGB}{24,58,104}
+\definecolor{slate}{RGB}{55,71,79}
+\definecolor{bluebg}{RGB}{236,244,253}
+\definecolor{bluebd}{RGB}{44,107,184}
+\definecolor{greenbg}{RGB}{235,248,240}
+\definecolor{greenbd}{RGB}{34,139,84}
+\definecolor{graybg}{RGB}{246,248,250}
+\definecolor{graybd}{RGB}{140,152,164}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    >=Stealth,
+    enode/.style={
+        draw=navy, fill=white, rounded corners=4pt, line width=1.0pt,
+        minimum width=3.25cm, minimum height=1.35cm, align=center, inner sep=4pt
+    },
+    p2p/.style={
+        <->, >=Stealth, line width=1.05pt, draw=bluebd
+    },
+    iotbox/.style={
+        draw=graybd, fill=white, rounded corners=3pt, line width=0.8pt,
+        minimum width=2.45cm, minimum height=0.9cm, align=center, inner sep=3pt, font=\footnotesize\sffamily
+    }
+]
+
+% Tier 1: Optional Cloud Layer (Off-Critical-Path Context Only)
+\node[draw=graybd, dashed, fill=graybg, rounded corners=5pt, line width=0.9pt,
+      minimum width=15.4cm, minimum height=1.25cm, align=center] (cloud) at (0, 5.25) {%
+    \textbf{\textcolor{slate}{Optional Distant Cloud Layer (Off-Critical-Path Context Only)}}\\[2pt]
+    \footnotesize \textcolor{slate}{Long-term archival / offline analytics \quad$\bullet$\quad \textbf{Outside evaluated offloading action space}}
+};
+
+% Tier 2: Decentralized Edge Network (DFaaS)
+% Left label panel
+\node[align=left, text width=3.35cm, anchor=west] (edge_desc) at (-7.4, 1.85) {%
+    {\normalsize\bfseries\textcolor{navy}{Decentralized Edge Network $G=(V,E)$}}\\[5pt]
+    \footnotesize
+    $\bullet$ Sparse 3-edge-connected mesh\\
+    $\bullet$ No central runtime coordinator\\
+    $\bullet$ FIFO queue ($Q_{\max}{=}48$)\\
+    $\bullet$ CPU cap ($C_i^{\text{cap}}{=}20\text{ work/s}$)\\
+    $\bullet$ Shared full-duplex links:\\
+    \quad $R_{uv}\in[50,200]\text{ Mbps}$,\\
+    \quad $\text{RTT}_{uv}\in[5,40]\text{ ms}$
+};
+
+% 6 Edge Nodes in 2x3 partial mesh
+\node[enode] (e1) at (-1.8, 3.0) {\textbf{Edge Node 1}\\ \scriptsize LSTM+APSM \textbar{} MADQN\\ \scriptsize Queue $Q_1$ + CPU};
+\node[enode] (e2) at (2.1, 3.0)  {\textbf{Edge Node 2}\\ \scriptsize LSTM+APSM \textbar{} MADQN\\ \scriptsize Queue $Q_2$ + CPU};
+\node[enode] (e3) at (6.0, 3.0)  {\textbf{Edge Node 3}\\ \scriptsize LSTM+APSM \textbar{} MADQN\\ \scriptsize Queue $Q_3$ + CPU};
+
+\node[enode] (e4) at (-1.8, 0.7) {\textbf{Edge Node 4}\\ \scriptsize LSTM+APSM \textbar{} MADQN\\ \scriptsize Queue $Q_4$ + CPU};
+\node[enode] (e5) at (2.1, 0.7)  {\textbf{Edge Node 5}\\ \scriptsize LSTM+APSM \textbar{} MADQN\\ \scriptsize Queue $Q_5$ + CPU};
+\node[enode] (e6) at (6.0, 0.7)  {\textbf{Edge Node 6}\\ \scriptsize LSTM+APSM \textbar{} MADQN\\ \scriptsize Queue $Q_6$ + CPU};
+
+% Mesh edges
+\draw[p2p] (e1) -- (e2);
+\draw[p2p] (e2) -- (e3);
+\draw[p2p] (e4) -- (e5);
+\draw[p2p] (e5) -- (e6);
+\draw[p2p] (e1) -- (e4);
+\draw[p2p] (e2) -- (e5);
+\draw[p2p] (e3) -- (e6);
+\draw[p2p] (e1.south east) -- (e5.north west);
+\draw[p2p] (e2.south west) -- (e4.north east);
+\draw[p2p] (e2.south east) -- (e6.north west);
+\draw[p2p] (e3.south west) -- (e5.north east);
+
+\begin{scope}[on background layer]
+    \node[draw=bluebd, fill=bluebg!60, rounded corners=5pt, line width=1.0pt,
+          minimum width=15.4cm, minimum height=4.55cm] (edge_tier) at (0, 1.85) {};
+\end{scope}
+
+% Dashed off-critical-path link to cloud
+\draw[<->, dashed, line width=0.9pt, draw=graybd] (cloud.south) -- (edge_tier.north)
+    node[midway, right=4pt, font=\scriptsize\sffamily, text=slate] {Not on critical offloading path};
+
+% Tier 3: IoT / End-User Workload Ingestion
+\node[align=left, text width=3.35cm, anchor=west] (iot_desc) at (-7.4, -2.15) {%
+    {\normalsize\bfseries\textcolor{slate}{Workload Ingestion}}\\[4pt]
+    \footnotesize
+    $\bullet$ Alibaba 2017 trace arrivals\\
+    $\bullet$ Task $(w_m, r_m, b_m, D_m)$\\
+    $\bullet$ Local exec or 1-hop offload
+};
+
+\node[iotbox] (d1) at (-2.3, -2.15) {\textbf{Smart Vehicles}\\V2X Tasks};
+\node[iotbox] (d2) at (0.55, -2.15) {\textbf{Mobile / AR}\\User Requests};
+\node[iotbox] (d3) at (3.4, -2.15) {\textbf{CCTV / Vision}\\Video Analytics};
+\node[iotbox] (d4) at (6.25, -2.15) {\textbf{Industrial IoT}\\Telemetry Jobs};
+
+\begin{scope}[on background layer]
+    \node[draw=graybd, fill=graybg, rounded corners=5pt, line width=0.9pt,
+          minimum width=15.4cm, minimum height=2.35cm] (iot_tier) at (0, -2.15) {};
+\end{scope}
+
+\draw[->, line width=0.95pt, draw=slate] (d1.north) -- (e4.south);
+\draw[->, line width=0.95pt, draw=slate] (d2.north) -- (e5.south west);
+\draw[->, line width=0.95pt, draw=slate] (d3.north) -- (e5.south east);
+\draw[->, line width=0.95pt, draw=slate] (d4.north) -- (e6.south);
+
+\end{tikzpicture}
+\end{document}

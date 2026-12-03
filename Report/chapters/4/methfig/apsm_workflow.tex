@@ -1,0 +1,89 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+
+\definecolor{navy}{RGB}{24,58,104}
+\definecolor{slate}{RGB}{55,71,79}
+\definecolor{bluebg}{RGB}{236,244,253}
+\definecolor{bluebd}{RGB}{44,107,184}
+\definecolor{greenbg}{RGB}{234,247,238}
+\definecolor{greenbd}{RGB}{34,139,84}
+\definecolor{amberbg}{RGB}{255,247,230}
+\definecolor{amberbd}{RGB}{217,119,6}
+\definecolor{redbg}{RGB}{254,240,240}
+\definecolor{redbd}{RGB}{198,40,40}
+\definecolor{graybg}{RGB}{245,247,250}
+\definecolor{graybd}{RGB}{110,122,135}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily\normalsize,
+    >=Stealth,
+    stepbox/.style={
+        draw=#1, fill=#1!10, rounded corners=5pt, line width=1.1pt,
+        minimum width=9.6cm, minimum height=0.95cm, align=center, inner sep=6pt
+    },
+    sidebox/.style={
+        draw=#1, fill=#1!10, rounded corners=5pt, line width=1.1pt,
+        minimum width=5.4cm, minimum height=1.15cm, align=center, inner sep=6pt
+    },
+    decision/.style={
+        diamond, aspect=2.55, draw=amberbd, fill=amberbg, line width=1.1pt,
+        align=center, inner sep=3pt, minimum width=6.4cm, minimum height=1.5cm
+    },
+    arr/.style={->, >=Stealth, line width=1.1pt, draw=slate}
+]
+
+% Vertical chain
+\node[stepbox=greenbd, fill=greenbg] (s1) at (0, 0)
+    {\textbf{30 s Bin Boundary ($t$):} Observe realized workload $y_i(t)$};
+
+\node[stepbox=bluebd, fill=bluebg, below=0.55cm of s1] (s2)
+    {Compute causal residual:\quad $\varepsilon_i(t) = \bigl|\, y_i(t) - \hat{y}_i(t \mid t-1) \,\bigr|$};
+
+\node[stepbox=bluebd, fill=bluebg, below=0.55cm of s2] (s3)
+    {Prequentially compute $\tau_i(t) = k_{\text{APSM}}\cdot\sigma\bigl(\mathcal{W}_{i,t-1}^{(W)}\bigr)$;\quad append $\varepsilon_i(t)$ to $\mathcal{W}_i$};
+
+\node[decision, below=0.6cm of s3] (d1)
+    {$|\mathcal{W}_i| \ge W_{\min}$ \textbf{and}\\ $\varepsilon_i(t) > \tau_i(t)$?};
+
+\node[sidebox=redbd, fill=redbg, right=1.35cm of d1] (latch)
+    {\textbf{Latch Surprise \& Adapt}\\
+     $\text{surprise\_latched} \leftarrow \text{True}$;\\
+     run $2$ online gradient steps on $\bm{\theta}_i$};
+
+\node[stepbox=graybd, fill=graybg, below=0.75cm of d1] (s4)
+    {Assimilate peer models in $\text{inbox}_i$ (Eq.~3.1);\quad generate forecast $\hat{y}_i(t{+}1)$};
+
+\node[stepbox=slate, fill=graybg, below=0.55cm of s4] (s5)
+    {\textbf{Scheduled 60 s Gossip Check} ($t \bmod 2 = 0$)};
+
+\node[decision, below=0.6cm of s5] (d2)
+    {$|\mathcal{W}_i| < W_{\min} \;\lor\; \text{surprise\_latched}$\\ $\lor\; c_i \ge H$?};
+
+\node[sidebox=greenbd, fill=greenbg, below left=0.85cm and -0.4cm of d2, minimum width=5.6cm] (sup)
+    {\textbf{SUPPRESS Transmission ($0\text{ B}$)}\\
+     $c_i \leftarrow c_i + 1$ (saves gossip bandwidth)};
+
+\node[sidebox=bluebd, fill=bluebg, below right=0.85cm and -0.4cm of d2, minimum width=5.6cm] (tx)
+    {\textbf{TRANSMIT $\bm{\theta}_i$ ($56{,}920\text{ B}$)} to $\mathcal{N}_i$\\
+     $\text{surprise\_latched} \leftarrow \text{False}$;\quad $c_i \leftarrow 0$};
+
+% Arrows
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (d1);
+\draw[arr] (d1.east) -- (latch.west) node[midway, above=2pt, font=\small\bfseries] {YES};
+\draw[arr] (d1.south) -- (s4.north) node[midway, left=4pt, font=\small\bfseries] {NO};
+\draw[arr] (latch.south) |- (s4.east);
+\draw[arr] (s4) -- (s5);
+\draw[arr] (s5) -- (d2);
+
+\draw[arr] (d2.west) -| (sup.north) node[pos=0.22, above=2pt, font=\small\bfseries] {NO};
+\draw[arr] (d2.east) -| (tx.north)  node[pos=0.22, above=2pt, font=\small\bfseries] {YES};
+
+\end{tikzpicture}
+\end{document}
