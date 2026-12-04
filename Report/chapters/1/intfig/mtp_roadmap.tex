@@ -1,0 +1,66 @@
+\documentclass[border=5pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{navy}{RGB}{24,58,104}
+\definecolor{slate}{RGB}{55,71,79}
+\definecolor{donebg}{RGB}{235,248,240}
+\definecolor{donebd}{RGB}{34,139,84}
+\definecolor{currbg}{RGB}{232,242,255}
+\definecolor{currbd}{RGB}{30,95,180}
+\definecolor{futbg}{RGB}{246,248,250}
+\definecolor{futbd}{RGB}{130,142,155}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily\footnotesize,
+    >=Stealth,
+    phase/.style={
+        draw=#1, fill=#1!12, rounded corners=4pt, line width=1.0pt,
+        text width=3.45cm, minimum height=2.15cm, align=center, inner sep=4pt
+    },
+    arr/.style={->, >=Stealth, line width=1.1pt, draw=slate}
+]
+
+\node[phase=donebd, fill=donebg] (p1) at (0, 0) {%
+    \textbf{\textcolor{donebd}{Part 1: Mid-Sem 1}}\\[2pt]
+    {\scriptsize\textit{(Completed)}}\\[4pt]
+    \scriptsize Baseline Tundo~\emph{et al.} GL;\\
+    initial APSM gating concept\\
+    (results pending)
+};
+
+\node[phase=currbd, fill=currbg, line width=1.4pt, right=0.55cm of p1] (p2) {%
+    \textbf{\textcolor{currbd}{Part 2: End-Sem 1}}\\[2pt]
+    {\scriptsize\textbf{\textcolor{currbd}{(This Report)}}}\\[4pt]
+    \scriptsize Full APSM implementation;\\
+    $N{\in}\{10,50,100\}$ scalability;\\
+    Agentic AI / RL gap review
+};
+
+\node[phase=futbd, fill=futbg, dashed, right=0.55cm of p2] (p3) {%
+    \textbf{\textcolor{slate}{Part 3: Mid-Sem 2}}\\[2pt]
+    {\scriptsize\textit{(Planned Next)}}\\[4pt]
+    \scriptsize Proactive MARL offloading\\
+    agent driven by live\\
+    APSM-gated forecasts
+};
+
+\node[phase=futbd, fill=futbg, dashed, right=0.55cm of p3] (p4) {%
+    \textbf{\textcolor{slate}{Part 4: End-Sem 2}}\\[2pt]
+    {\scriptsize\textit{(Final Evaluation)}}\\[4pt]
+    \scriptsize Closed-loop shared-link\\
+    experiments, TSR/DMR,\\
+    \& statistical validation
+};
+
+\draw[arr] (p1) -- (p2);
+\draw[arr] (p2) -- (p3);
+\draw[arr] (p3) -- (p4);
+
+\end{tikzpicture}
+\end{document}

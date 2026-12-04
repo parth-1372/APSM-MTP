@@ -1,98 +1,79 @@
-\chapter{Proposed Methodology}
+\chapter{Proposed Methodology: APSM Implementation and Experimental Design}
 \noindent \rule{6.6in}{0.01in}
 
-\textit{This chapter formalizes the end-to-end architecture, mathematical foundations, and experimental methodology of the proposed decentralized edge intelligence framework. It presents the dual-plane system model, 3-edge-connected spatial topology construction, trace-driven workload pipeline, split-head recurrent forecaster with age-weighted gossip mixing, the Adaptive Predictive-Semantic Mechanism (APSM), the Masked Double Dueling Multi-Agent Deep Q-Network (MADQN) offloading formulation, and the discrete-event shared-channel simulation setup.}
-\newpage
+\textit{This chapter details the End-Semester~I technical implementation of the collaborative workload forecasting and semantic communication subsystem. It formalizes the 3-edge-connected Porto spatial topologies, the strictly causal Alibaba Cluster Data v2017 trace pipeline, the split-head LSTM forecaster with age-weighted gossip mixing, and the Adaptive Predictive-Semantic Mechanism (APSM) executed across $N \in \{10, 50, 100\}$ nodes.}
+\vspace{0.3cm}
 
-\section{System Architecture}
+\section{Spatial Topologies and Trace-Driven Workload Pipeline}
 
-\subsection{Core Design Philosophy}
-The proposed framework is architected for decentralized runtime execution without a centralized runtime coordinator or parameter server. Every edge node $i \in V$ in the network graph $G = (V, E)$ executes an identical software stack comprising two tightly coupled planes:
-\begin{enumerate}
-    \item \textbf{Model Communication Plane:} Responsible for online workload sequence forecasting, prequential semantic surprise evaluation, and bandwidth-aware peer-to-peer model synchronization via Gossip Learning.
-    \item \textbf{Execution and Control Plane:} Responsible for discrete task admission, local FIFO queueing and CPU execution, one-hop neighbor telemetry exchange, and autonomous reinforcement learning task offloading over shared physical links.
-\end{enumerate}
-
-As illustrated in Fig.~\ref{fig:decentralized_edge_arch}, end-user and IoT devices submit latency-sensitive computational tasks to their nearest edge access node. Each node processes incoming tasks locally or offloads surplus demand to one-hop topological peers. While Fig.~\ref{fig:decentralized_edge_arch} depicts a distant cloud data center as optional, off-critical-path context, cloud offloading is outside the evaluated action space; all evaluated decisions are strictly local execution or single-hop peer offloading.
-
-\begin{figure}[!ht]
-    \centering
-    \includegraphics[width=0.98\textwidth]{chapters/4/methfig/decentralized_edge_arch.pdf}
-    \caption{Decentralized edge computing environment illustrating IoT workload ingestion and peer-to-peer edge servers with local task queues and micro-functions. The optional cloud layer is shown as off-critical-path context only and is not part of the evaluated offloading action space.}
-    \label{fig:decentralized_edge_arch}
-\end{figure}
-
-\subsection{Spatial Topology and Link-Level Wireless Abstraction}
-Edge nodes are embedded at real geographical coordinates extracted from the Porto cellular network dataset. Sparse, $3$-edge-connected peer overlays are constructed via minimum-distance $k$-edge connectivity augmentation ($k = 3$) over pairwise Haversine distances, yielding bounded-degree partial-mesh topologies across all evaluated scales:
+\subsection{3-Edge-Connected Porto Cellular Overlays}
+To evaluate horizontal scalability across realistic urban deployments without a central parameter server, edge nodes are placed at cellular base-station coordinates from the Porto network dataset~\cite{tundo2025decentralized}. Sparse peer overlays $G = (V, E)$ are built via minimum-distance $k$-edge connectivity augmentation ($k = 3$) over pairwise Haversine distances, guaranteeing fault tolerance against up to two simultaneous link failures while keeping node degrees bounded:
 \begin{itemize}
-    \item $N = 10$ nodes: $16$ undirected edges (node degree $3$--$4$, mean $3.20$).
-    \item $N = 50$ nodes: $85$ undirected edges (node degree $3$--$7$, mean $3.40$).
-    \item $N = 100$ nodes: $168$ undirected edges (node degree $3$--$6$, mean $3.36$).
+    \item \textbf{$N = 10$ nodes:} $16$ undirected edges (node degree $3$--$4$, mean degree $3.20$).
+    \item \textbf{$N = 50$ nodes:} $85$ undirected edges (node degree $3$--$7$, mean degree $3.40$).
+    \item \textbf{$N = 100$ nodes:} $168$ undirected edges (node degree $3$--$6$, mean degree $3.36$).
 \end{itemize}
-Across all three scales, the maximum node degree remains bounded ($d_{\max} \le 7 < k_{\max} = 8$). This topological invariant guarantees that fixed-slot neighbor observation vectors and discrete action spaces remain dimension-invariant across $N \in \{10, 50, 100\}$ without neighbor truncation. Fig.~\ref{fig:porto_topology_10n} depicts the $N=10$ Porto partial-mesh topology.
+Fig.~\ref{fig:es1_porto_topo} illustrates the resulting $N=10$ partial mesh. Because every undirected edge carries full-duplex peer-to-peer broadcasts, aggregate unfiltered gossip traffic scales linearly with $|E|$, growing by over $10\times$ between $N=10$ and $N=100$.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.58\textwidth]{chapters/4/methfig/porto_topology_10n.png}
-    \caption{Porto $N=10$ spatial edge topology constructed via $3$-edge connectivity augmentation ($16$ undirected edges, bounded degree $d_{\max}=4$).}
-    \label{fig:porto_topology_10n}
+    \includegraphics[width=0.40\textwidth]{chapters/4/methfig/porto_topology_10n.png}
+    \caption{Porto $N=10$ spatial edge overlay constructed via $3$-edge connectivity augmentation ($16$ undirected links, bounded degree $d_{\max}=4$).}
+    \label{fig:es1_porto_topo}
 \end{figure}
 
-Each undirected edge $(u, v) \in E$ is modeled using a \emph{link-level wireless abstraction with shared per-link serialization contention}: each edge comprises two independent, full-duplex directed FIFO physical channels $(u \to v)$ and $(v \to u)$ with distance-scaled round-trip propagation delay $\text{RTT}_{uv} \in [5, 40]\text{ ms}$ and uniformly sampled link bandwidth $R_{uv} \in [50, 200]\text{ Mbps}$. A packet of size $B$ bytes experiences serialization delay $d_{\text{tx}} = (8B) / R_{uv}$ plus one-way propagation delay $\text{RTT}_{uv}/2$. All traffic classes—model weight frames, offloaded task payloads, telemetry beacons, and acknowledgments—share and contend on the identical directed link queues. Cross-link radio interference, MAC-layer collisions, and physical-layer bit errors are abstracted out of this link-level model.
+Each physical link $(u, v)$ imposes distance-scaled propagation delay $\text{RTT}_{uv} \in [5, 40]\text{ ms}$ and uniform capacity $R_{uv} \in [50, 200]\text{ Mbps}$, incurring serialization plus propagation latency $d_{\text{tx}} = (8B)/R_{uv} + \text{RTT}_{uv}/2$ for every $B$-byte model frame.
 
-\section{Decentralized Workload Forecasting and Semantic Gossip}
+\subsection{Strictly Causal Alibaba Cluster Trace Pipeline}
+Workload time series are derived from production cluster logs in Alibaba Cluster Data v2017~\cite{alibaba2017trace} (\texttt{batch\_\-instance.csv} and \texttt{server\_\-usage.csv}). The top $N$ active physical machines are mapped one-to-one onto Porto coordinates over an $11.5\text{-hour}$ horizon discretized into $\Delta t_{\text{bin}} = 30.0\text{ s}$ intervals ($N_{\text{bins}} = 1,380$). To ensure zero temporal data leakage, bins are split chronologically into training ($[0, 828)$, $60\%$), validation ($[828, 1035)$, $15\%$), and held-out testing ($[1035, 1380)$, $25\% = 345\text{ bins} = 2.875\text{ h}$).
 
-\subsection{Trace-Driven Workload Pipeline}
-Workload dynamics are driven by real production cluster traces from Alibaba Cluster Data v2017~\cite{alibaba2017trace} (\texttt{batch\_\-instance.csv} and \texttt{server\_\-usage.csv}). The top $N$ active physical machines are mapped one-to-one onto edge nodes, and continuous arrivals are aggregated into discrete $\Delta t_{\text{bin}} = 30.0\text{ s}$ bins across an $11.5\text{-hour}$ overlap window ($N_{\text{bins}} = 1,380$, spanning $41,400\text{ s}$). Because the Alibaba cluster trace lacks per-task network payload sizes, explicit SLA deadlines, and edge network coordinates, the simulator synthesizes those missing attributes while preserving authentic trace-driven arrival bursts and compute intensities, as summarized in Table~\ref{tab:trace_vs_sim}.
+At each bin $t$, every node constructs a strictly causal lookback tensor $\mathbf{X}_i(t) \in \mathbb{R}^{L \times 7}$ ($L = 8\text{ bins} = 240\text{ s}$) over seven local channels: (1)~normalized batch CPU arrival rate (\texttt{norm\_cpu\_rate}, scaled by the train-only 99th percentile), (2)~normalized task arrival count (\texttt{norm\_arr}), (3)~background CPU utilization (\texttt{bg\_cpu\_util}), (4)~background memory utilization (\texttt{bg\_mem\_util}), (5)~exponential moving average of CPU rate (\texttt{ema}), and (6--7)~cyclical time-of-day encodings (\texttt{sin\_tod}, \texttt{cos\_tod}). Table~\ref{tab:es1_config} summarizes the End-Semester~I experimental setup.
 
 \begin{table}[!ht]
 \centering
-\caption{Provenance of Workload, Task, and Network Attributes (Trace-Derived vs. Simulated)}
-\label{tab:trace_vs_sim}
+\caption{End-Semester~I Forecasting and APSM Experimental Configuration}
+\label{tab:es1_config}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{tabularx}{\textwidth}{@{} p{3.6cm} p{3.0cm} X @{}}
+\begin{tabularx}{\textwidth}{@{} l l c X @{}}
 \toprule
-\textbf{Attribute} & \textbf{Origin} & \textbf{Specification in Implementation} \\
+\textbf{Subsystem} & \textbf{Parameter} & \textbf{Value} & \textbf{Specification} \\
 \midrule
-Task arrival patterns & Alibaba trace & Extracted directly from \texttt{start\_timestamp} in \texttt{batch\_instance.csv}. \\
-Machine-to-node mapping & Trace + topology & Top $N$ active physical hosts mapped 1-to-1 onto Porto cell coordinates. \\
-CPU workload ($w_m$) & Trace-derived & Computed from trace \texttt{avg\_real\_cpu} $\times$ task duration. \\
-Memory demand ($r_m$) & Trace-derived & Extracted from trace \texttt{max\_norm\_mem} (clipped to $[0.001, 0.5]$). \\
-Background load & Alibaba trace & Step-held \texttt{cpu\_util} and \texttt{mem\_util} from \texttt{server\_usage.csv}. \\
-Task payload size ($b_m$) & Simulator-generated & Log-uniformly sampled in $[50\text{ KB}, 1\text{ MB}]$ (absent from trace). \\
-Task deadline ($D_m$) & Simulator-generated & $D_m = t_{\text{arr}}(m) + 3.0 + 2.2 \cdot w_m$ (absent from trace). \\
-Link RTT \& bandwidth & Simulator + Porto & Distance-scaled RTT $\in [5, 40]\text{ ms}$; uniform $R_{uv} \in [50, 200]\text{ Mbps}$. \\
+Trace Pipeline & Bin duration / Lookback & $30.0\text{ s}$ / $L{=}8$ & $1,380$ total bins ($345$ held-out test bins, $7$ channels) \\
+Topology & Scale / Aug.\ degree & $N{\in}\{10,50,100\}$, $k{=}3$ & $16$, $85$, and $168$ undirected Porto links \\
+Forecaster & \texttt{EdgeLSTMForecaster} & $2$-layer, $h{=}32$ & Dropout $0.15$, dense $32{\to}16$, private linear head $16{\to}1$ \\
+Gossip Merge & Cadence / Self-anchor & $60\text{ s}$ ($2$ bins) / $\alpha_{\text{self}}{=}0.70$ & $56,920\text{ B}$ shared backbone; $\text{age\_decay}{=}0.05$ \\
+APSM Gate & Window / Multiplier / $H$ & $W{=}50$, $k_{\text{APSM}}{=}1.5$, $H{=}5$ & $W_{\min}{=}10$ warmup; $2$ online steps ($\text{lr}{=}5{\times}10^{-4}$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-To enforce strict temporal causality and prevent data leakage, the $1,380$-bin horizon is partitioned chronologically into training ($[0, 828)$, $60\%$), validation ($[828, 1035)$, $15\%$), and held-out testing ($[1035, 1380)$, $25\% = 345\text{ bins} = 2.875\text{ h}$). At each bin boundary $t$, the forecaster ingests a causal lookback tensor $\mathbf{X}_i(t) \in \mathbb{R}^{L \times 7}$ ($L = 8\text{ bins} = 240\text{ s}$) comprising seven strictly causal input channels: (1)~normalized batch CPU arrival rate (\texttt{norm\_cpu\_rate}, scaled by the train-only 99th percentile), (2)~normalized task arrival count (\texttt{norm\_arr}), (3)~background CPU utilization (\texttt{bg\_cpu\_util}), (4)~background memory utilization (\texttt{bg\_mem\_util}), (5)~exponential moving average of CPU rate (\texttt{ema}), and (6--7)~cyclical time-of-day encodings (\texttt{sin\_tod}, \texttt{cos\_tod}). Forecasting Mean Squared Error (MSE) is computed over all $N \times 345$ aligned test predictions per run and reported as mean $\pm$ sample standard deviation across the five stochastic seeds.
+\section{Split-Head Edge LSTM Forecaster and Age-Weighted Gossip Merge}
 
-\subsection{Split-Head Edge LSTM Forecaster and Age-Weighted Merge}
-Each node hosts a lightweight two-layer LSTM network (\texttt{EdgeLSTMForecaster})~\cite{hochreiter1997long} with hidden dimension $32$, dropout $0.15$, an intermediate dense layer ($32 \to 16$ with ReLU), and a linear output projection head ($16 \to 1$). To reconcile collaborative knowledge sharing with heterogeneous local burst scales, the model employs split-head personalization: the LSTM backbone and intermediate dense layer are shared via Gossip Learning (serialized payload $S_{\text{model}} = 56,920\text{ B}$ including a $24\text{-byte}$ header), whereas the final linear output head remains strictly private to each node.
+Every node $i \in V$ maintains a compact two-layer LSTM sequence forecaster (\texttt{EdgeLSTMForecaster})~\cite{hochreiter1997long} with hidden size $32$, dropout $0.15$, a dense projection layer ($32 \to 16$ with ReLU), and a linear output layer ($16 \to 1$). Because edge hosts exhibit diverse traffic magnitudes, the network adopts \emph{split-head personalization}: only the recurrent backbone and dense representation layer ($S_{\text{model}} = 56,920\text{ B}$, including a $24\text{ B}$ wire header) are exchanged over peer links, while the final $16 \to 1$ output head remains strictly private to node $i$.
 
-Gossip synchronization checks occur at an equal cadence of every $2$ bins ($60\text{ s}$). When node $i$ receives one or more peer weight dictionaries $\{(\boldsymbol{\theta}_j, a_j)\}_{j \in \mathcal{P}_i}$ buffered in its inbox, it assimilates them strictly at the bin boundary via damped age-weighted averaging:
+At $30\text{ s}$ bin boundaries, node $i$ assimilates any buffered peer parameter dictionaries $\{(\boldsymbol{\theta}_j, a_j)\}_{j \in \mathcal{P}_i}$ received in its inbox via damped age-weighted gossip averaging:
 \begin{equation}
     \boldsymbol{\theta}_{\text{peer}} = \frac{\sum_{j \in \mathcal{P}_i} \tilde{a}_j \boldsymbol{\theta}_j}{\sum_{j \in \mathcal{P}_i} \tilde{a}_j}, \qquad \boldsymbol{\theta}_i^{\text{new}} = \alpha_{\text{self}} \boldsymbol{\theta}_i + (1 - \alpha_{\text{self}}) \boldsymbol{\theta}_{\text{peer}},
 \end{equation}
-where $\tilde{a}_j = \max(1.0, a_j)$ denotes the peer model's accumulated training age (incremented after local training updates and damped via $\text{age\_decay} = 0.05$ on merge). Here, a larger $a_j$ indicates a model trained on a greater cumulative history of observations, giving well-trained peers proportionally higher influence during peer averaging while the self-anchor coefficient $\alpha_{\text{self}} = 0.70$ prevents abrupt multi-peer overwrites on heterogeneous nodes.
+where $\tilde{a}_j = \max(1.0, a_j)$ weights each peer by its accumulated training age (damped via $\text{age\_decay} = 0.05$ on merge), and $\alpha_{\text{self}} = 0.70$ prevents multi-peer merges from overwriting local temporal dynamics.
 
-\subsection{Adaptive Predictive-Semantic Mechanism (APSM)}
-Unfiltered Gossip Learning broadcasts $\boldsymbol{\theta}_i$ to all one-hop neighbors at every $60\text{ s}$ cadence check regardless of update novelty. APSM eliminates redundant broadcasts through prequential residual-variance gating, as illustrated in Fig.~\ref{fig:apsm_workflow}.
+\section{Adaptive Predictive-Semantic Mechanism (APSM)}
+
+While unfiltered Gossip Learning broadcasts $\boldsymbol{\theta}_i$ to every neighbor at each $60\text{ s}$ checkpoint, APSM transmits only when local prediction errors indicate a statistically novel workload regime shift, as depicted in Fig.~\ref{fig:es1_apsm_flow}.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.86\textwidth]{chapters/4/methfig/apsm_workflow.pdf}
-    \caption{Workflow of the Adaptive Predictive-Semantic Mechanism (APSM), showing 30\,s residual evaluation, surprise latching with local gradient adaptation, and scheduled 60\,s gossip gating.}
-    \label{fig:apsm_workflow}
+    \includegraphics[width=0.66\textwidth]{chapters/4/methfig/apsm_workflow.pdf}
+    \caption{Online APSM gating pipeline: $30\text{ s}$ causal residual evaluation, prequential threshold calculation, surprise latching with online adaptation, and $60\text{ s}$ transmission gating.}
+    \label{fig:es1_apsm_flow}
 \end{figure}
 
-At the close of each $30\text{ s}$ bin $t$, once the realized workload $y_i(t)$ is observed, node $i$ computes its strictly causal one-step-ahead prediction residual:
+At the end of every $30\text{ s}$ bin $t$, once realized workload $y_i(t)$ is observed, node $i$ evaluates its strictly causal one-step-ahead residual:
 \begin{equation}
     \varepsilon_i(t) = \left| y_i(t) - \hat{y}_i(t \mid t-1) \right|.
 \end{equation}
-Before appending $\varepsilon_i(t)$ to its rolling FIFO residual window $\mathcal{W}_i$ of capacity $W = 50$, the node prequentially computes the adaptive noise threshold $\tau_i(t)$ from prior history:
+Crucially, \emph{before} appending $\varepsilon_i(t)$ into its FIFO residual window $\mathcal{W}_i$ (capacity $W = 50$), the node prequentially computes the adaptive surprise threshold from prior history:
 \begin{equation}
     \tau_i(t) =
     \begin{cases}
@@ -100,7 +81,9 @@ Before appending $\varepsilon_i(t)$ to its rolling FIFO residual window $\mathca
         +\infty, & \text{otherwise},
     \end{cases}
 \end{equation}
-where $k_{\text{APSM}} = 1.5$, $W_{\min} = 10$ ensures clean warmup consensus, and $\sigma(\cdot)$ denotes the population standard deviation. If $\varepsilon_i(t) > \tau_i(t)$, a boolean flag $\text{surprise\_latched}$ is set to \texttt{True} and triggers two local online gradient adaptation steps ($\text{online\_lr} = 5\times 10^{-4}$ over a 32-sample buffer). Latching ensures that a surprise detected at an odd $30\text{ s}$ bin is preserved until the next $60\text{ s}$ gossip checkpoint. At the $60\text{ s}$ gossip check, the transmission decision $\mathcal{T}_i(t)$ obeys:
+with $k_{\text{APSM}} = 1.5$, warmup threshold $W_{\min} = 10$, and population standard deviation $\sigma(\cdot)$. Prequential evaluation ensures that a sharp incoming spike cannot inflate its own threshold and mask itself. Whenever $\varepsilon_i(t) > \tau_i(t)$, a persistent boolean flag $\text{surprise\_latched}$ is set to \texttt{True} and triggers two local gradient updates ($\text{online\_lr} = 5\times 10^{-4}$ over a 32-sample rolling buffer) so $\boldsymbol{\theta}_i$ adapts to the shift before sharing.
+
+Because residuals are scored every $30\text{ s}$ while gossip checks happen every $60\text{ s}$ ($t \bmod 2 = 0$), $\text{surprise\_latched}$ preserves odd-bin surprises until the scheduled gossip gate evaluates:
 \begin{equation}
     \mathcal{T}_i(t) =
     \begin{cases}
@@ -108,112 +91,33 @@ where $k_{\text{APSM}} = 1.5$, $W_{\min} = 10$ ensures clean warmup consensus, a
         \text{SUPPRESS}, & \text{otherwise},
     \end{cases}
 \end{equation}
-where $c_i$ counts consecutive suppressed gossip checks and $H = 5$ enforces a deterministic heartbeat guard to prevent node isolation. When $\mathcal{T}_i(t) = \text{SUPPRESS}$, zero model bytes are transmitted and $c_i \leftarrow c_i + 1$; upon transmission, $\text{surprise\_latched}$ is cleared to \texttt{False} and $c_i \leftarrow 0$.
+where $c_i$ counts consecutive suppressed checks and $H = 5$ enforces a deterministic heartbeat broadcast every $300\text{ s}$ during quiet periods to prevent node isolation. Algorithm~\ref{alg:es1_apsm} summarizes this End-Semester~I online forecasting and semantic gossip protocol, which runs autonomously at each edge node $i$.
 
-\section{Proactive Multi-Agent Task Offloading (MADQN)}
-
-\subsection{Discrete-Event Task and Queue Physics}
-Each edge node $i$ operates with CPU capacity $C_i^{\text{cap}} = 20.0\text{ work/s}$ and a bounded local FIFO queue of $Q_{\max} = 48$ tasks. Arriving tasks $m$ carry CPU work $w_m$, memory demand $r_m$, log-uniform payload size $b_m \in [50\text{ KB}, 1\text{ MB}]$ (plus a $32\text{ B}$ wire header), and deadline $D_m = t_{\text{arr}}(m) + 3.0 + 2.2 \cdot w_m$. Tasks that exceed $Q_{\max}$ on arrival or expire past $D_m$ prior to completion are recorded as drops. To prevent routing loops, offloaded tasks obey a strict one-hop invariant: a task forwarded from $i$ to neighbor $j$ must be admitted and executed at $j$ without further re-forwarding.
-
-Every $15.0\text{ s}$, each node broadcasts a compact $32\text{ B}$ telemetry beacon to its one-hop neighbors. The $32\text{-byte}$ wire frame comprises an $8\text{ B}$ compact header (sender ID and message flags), an $8\text{ B}$ double-precision beacon creation timestamp $t_{\text{created}}$ (used by the receiver to compute staleness), and four $4\text{ B}$ single-precision operational scalars ($16\text{ B}$ total): normalized queue occupancy $q_{\text{norm}}$, available CPU ratio $C^{\text{avail}}$, free memory ratio, and the node's own private-head workload forecast $\hat{y}_j(t+1)$. Upon arrival, the receiver records its local arrival timestamp $t_{\text{rx}}$ without requiring additional wire bytes.
-
-\subsection{Observation Space, Action Masking, and MADQN Training}
-The multi-agent offloading problem is formulated as a decentralized Markov Game in which each node $i$ observes a strictly causal, $75\text{-dimensional}$ local state vector $\mathbf{o}_i(t)$:
-\begin{itemize}
-    \item \textbf{Self Operational State ($4$ dims):} Normalized queue occupancy $Q_i(t)/Q_{\max}$, available CPU ratio, free memory ratio, and background utilization.
-    \item \textbf{Predictive Workload State ($3$ dims):} Live one-step-ahead forecast $\hat{y}_i(t+1)$, reserved forecast slot ($0.0$), and normalized semantic surprise $\varepsilon_i(t)$.
-    \item \textbf{Arriving Task Profile ($4$ dims):} Clipped normalized CPU work, memory requirement, payload size, and remaining deadline slack.
-    \item \textbf{Fixed-Slot Neighbor Summary ($8 \times 8 = 64$ dims):} Across $k_{\max} = 8$ neighbor slots, each slot encodes eight features whose exact provenance and update mechanisms are itemized in Table~\ref{tab:obs_sources}, confirming that the agent relies strictly on causal local measurements and received $32\text{ B}$ beacons without hidden global state.
-\end{itemize}
-
-\begin{table}[!ht]
-\centering
-\caption{Information Source and Update Mechanism for the 8 Neighbor Features per Slot}
-\label{tab:obs_sources}
-\footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabularx}{\textwidth}{@{} p{3.5cm} p{3.4cm} X @{}}
-\toprule
-\textbf{Neighbor Feature} & \textbf{Information Source} & \textbf{Update Mechanism \& Frequency} \\
-\midrule
-Valid neighbor flag & Local static topology & Set to $1.0$ if slot $k < |\mathcal{N}_i|$, else $0.0$ (static). \\
-Normalized link RTT & Physical link config & Static $\text{RTT}_{ij} / 0.05$ from Porto topology. \\
-Normalized link BW & Physical link config & Static $R_{ij} / 200.0$ from Porto topology. \\
-Neighbor avail. CPU & Neighbor $j$ state & Received via $32\text{ B}$ telemetry beacon every $15\text{ s}$. \\
-Neighbor queue ($q_j$) & Neighbor $j$ state & Received via $32\text{ B}$ telemetry beacon every $15\text{ s}$. \\
-Neighbor forecast ($\hat{y}_j$) & Neighbor $j$ private head & Computed locally at $j$ and piggybacked in its $32\text{ B}$ beacon. \\
-In-flight packet count & Local outgoing link $(i \to j)$ & Tracked locally at node $i$ from unacknowledged transmissions. \\
-Beacon staleness & Local receive/creation clock & Computed locally at $i$ as $(t_{\text{now}} - t_{\text{created}}) / 60.0$. \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-The discrete action space $\mathcal{A} = \{0, 1, \dots, k_{\max}\}$ has cardinality $9$, where $a = 0$ denotes local execution and $a \in \{1, \dots, k_{\max}\}$ denotes offloading to the neighbor in slot $a - 1$. A boolean topological mask $\mathbf{m}_i \in \{0, 1\}^9$ enforces validity by setting $Q(o, a) = -\infty$ for unoccupied neighbor slots.
-
-Each agent uses a \textbf{Masked Double Dueling Deep Q-Network}~\cite{wang2016dueling,vanhasselt2016deep} with hidden width $128$, AdamW optimizer ($\text{lr} = 3 \times 10^{-4}$), and short-horizon discount factor $\gamma = 0.40$:
-\begin{equation}
-    Q_\theta(o, a) = V_\theta(o) + \left( A_\theta(o, a) - \frac{1}{|\mathcal{A}_{\text{valid}}|} \sum_{a' \in \mathcal{A}_{\text{valid}}} A_\theta(o, a') \right) + \mathbb{I}_{\text{ep} \ge 36} \cdot f_{\text{res}}(\hat{y}, a),
-\end{equation}
-trained with Double-DQN temporal-difference targets to prevent Q-value overestimation:
-\begin{equation}
-    y_t = r_t + \gamma\, Q_{\theta^-}\!\left(o_{t+1},\; \arg\max_{a' \in \mathcal{A}_{\text{valid}}} Q_\theta(o_{t+1}, a')\right),
-\end{equation}
-where $\theta^-$ is updated via soft Polyak averaging ($\tau_{\text{DQN}} = 0.005$) over a replay buffer of size $60,000$ (batch size $256$, $48$ updates/episode, $48$ training episodes with $\epsilon$-greedy decay from $0.30$ to $0.01$ over $28$ episodes, forecast residual warmup at episode $36$, and post-warmup validation checkpoint selection). Importantly, while the shared policy weights $\theta$ are trained centrally across simulated experience tuples during offline training, runtime execution is \emph{fully decentralized}: each edge node evaluates $Q_\theta(\mathbf{o}_i, a)$ independently using only its local causal $75\text{-dim}$ observation vector. The transition reward balances completion latency against deadline drops:
-\begin{equation}
-    R_i(m) =
-    \begin{cases}
-        +1.0 - 0.5 \cdot \dfrac{T_m^{\text{total}}}{T_m^{\text{deadline}}}, & \text{if task } m \text{ completes before } D_m, \\
-        -2.5, & \text{if task } m \text{ is dropped}.
-    \end{cases}
-\end{equation}
-
-Algorithm~\ref{alg:apsm_marl_loop} summarizes the closed-loop execution at each edge node, matching the exact surprise-latching and clearing semantics of Equations~(3.2)--(3.4).
-
-\begin{algorithm}[!ht]
-\caption{Closed-Loop APSM Gossip and Proactive MADQN Execution at Node $i$}
-\label{alg:apsm_marl_loop}
+\begin{algorithm}[H]
+\caption{End-Semester~I APSM-Gated Split-Head Gossip Forecasting Loop at Node $i$}
+\label{alg:es1_apsm}
 \begin{algorithmic}[1]
 \small
-\State Initialize \texttt{EdgeLSTMForecaster} $\boldsymbol{\theta}_i$, APSM window $\mathcal{W}_i$, $c_i \leftarrow 0$, $\text{surprise\_latched} \leftarrow \text{False}$, and MADQN $\theta$
-\For{each simulation slot $t_{\text{now}}$ ($\Delta t = 1.0\text{ s}$)}
-    \State Deliver due link packets (task payloads, telemetry beacons, gossip frames to $\text{inbox}_i$)
-    \If{telemetry interval ($15\text{ s}$) elapsed}
-        \State Broadcast $32\text{ B}$ beacon $(q_{\text{norm}}, C_i^{\text{avail}}, M_i^{\text{free}}, \hat{y}_i(t+1))$ to one-hop neighbors $\mathcal{N}_i$
+\State Initialize split-head \texttt{EdgeLSTMForecaster} $\boldsymbol{\theta}_i$, residual window $\mathcal{W}_i$, $c_i \leftarrow 0$, $\text{surprise\_latched} \leftarrow \text{False}$
+\For{each $30\text{ s}$ discrete bin boundary $t = 1, 2, \dots, N_{\text{bins}}$}
+    \State Deliver any peer frames $(\boldsymbol{\theta}_j, a_j)$ whose link delay $d_{\text{tx}}$ has elapsed into $\text{inbox}_i$
+    \State Observe realized load $y_i(t)$; compute causal residual $\varepsilon_i(t) = |y_i(t) - \hat{y}_i(t \mid t-1)|$
+    \State Prequentially compute $\tau_i(t) = k_{\text{APSM}} \cdot \sigma(\mathcal{W}_{i, t-1}^{(W)})$; then append $\varepsilon_i(t)$ to $\mathcal{W}_i$
+    \If{$|\mathcal{W}_i| \ge W_{\min}$ \textbf{and} $\varepsilon_i(t) > \tau_i(t)$}
+        \State $\text{surprise\_latched} \leftarrow \text{True}$; perform $2$ online gradient adaptation steps on $\boldsymbol{\theta}_i$
     \EndIf
-    \For{each arriving local task $m$}
-        \State Construct causal $75\text{-dim}$ observation $\mathbf{o}_i$ including $\hat{y}_i(t+1)$ and $\varepsilon_i(t)$
-        \State Select $a_i \leftarrow \arg\max_{a \in \mathcal{A}_{\text{valid}}} Q_\theta(\mathbf{o}_i, a)$ using topological action mask
-        \State Enqueue locally ($a_i = 0$) or transmit payload over directed link $(i \to a_i)$
-    \EndFor
-    \If{$t_{\text{now}}$ aligns with $30\text{ s}$ bin boundary $t$}
-        \State Observe realized load $y_i(t)$; compute residual $\varepsilon_i(t) = |y_i(t) - \hat{y}_i(t \mid t-1)|$
-        \State Prequentially compute $\tau_i(t) = k_{\text{APSM}} \cdot \sigma(\mathcal{W}_{i, t-1}^{(W)})$; append $\varepsilon_i(t)$ to $\mathcal{W}_i$
-        \If{$|\mathcal{W}_i| \ge W_{\min}$ \textbf{and} $\varepsilon_i(t) > \tau_i(t)$}
-            \State $\text{surprise\_latched} \leftarrow \text{True}$; run $2$ online gradient adaptation steps on $\boldsymbol{\theta}_i$
-        \EndIf
-        \State Assimilate any buffered peer models in $\text{inbox}_i$ via age-weighted merge
-        \State Generate next-bin forecast $\hat{y}_i(t+1)$ from lookback window $[t-L+1, t]$
-        \If{$t \bmod 2 = 0$ ($60\text{ s}$ gossip cadence)}
-            \If{$|\mathcal{W}_i| < W_{\min}$ \textbf{or} $\text{surprise\_latched}$ \textbf{or} $c_i \ge H$}
-                \State Transmit shared backbone $\boldsymbol{\theta}_i$ ($56,920\text{ B}$) to all $j \in \mathcal{N}_i$
-                \State $\text{surprise\_latched} \leftarrow \text{False}$; $c_i \leftarrow 0$
-            \Else
-                \State Suppress transmission ($0\text{ B}$); $c_i \leftarrow c_i + 1$
-            \EndIf
+    \State Assimilate buffered peer models in $\text{inbox}_i$ via age-weighted merge (Eq.~3.1)
+    \State Generate next-bin forecast $\hat{y}_i(t+1)$ from causal lookback window $\mathbf{X}_i(t) \in \mathbb{R}^{8 \times 7}$
+    \If{$t \bmod 2 = 0$ ($60\text{ s}$ gossip cadence checkpoint)}
+        \If{$|\mathcal{W}_i| < W_{\min}$ \textbf{or} $\text{surprise\_latched}$ \textbf{or} $c_i \ge H$}
+            \State Broadcast shared backbone $\boldsymbol{\theta}_i$ ($56,920\text{ B}$) to all one-hop peers $j \in \mathcal{N}_i$
+            \State $\text{surprise\_latched} \leftarrow \text{False}$; $c_i \leftarrow 0$
+        \Else
+            \State Suppress broadcast ($0\text{ B}$); $c_i \leftarrow c_i + 1$
         \EndIf
     \EndIf
 \EndFor
 \end{algorithmic}
 \end{algorithm}
 
-\section{Experimental Setup and Benchmark Arms}
-
-All experiments are evaluated on the identical held-out Alibaba 2017 test partition ($345$ bins $= 2.875\text{ h}$) across three network scales ($N \in \{10, 50, 100\}$) and five independent stochastic seeds ($11, 22, 33, 44,$ and $55$), totaling $90$ audited runs. Six benchmark arms isolate the contribution of each architectural component:
-\begin{enumerate}
-    \item \textbf{B0 (LocalOnly):} Heuristic baseline executing all tasks locally with zero offloading.
-    \item \textbf{E1 (ReactiveGreedy):} Heuristic baseline offloading tasks to the neighbor with lowest instantaneous queue occupancy.
-    \item \textbf{E2 (Reactive MADQN):} Masked Double Dueling MADQN operating without workload predictions ($\hat{y} = 0$).
-    \item \textbf{E3-Local (Local Forecast MADQN):} MADQN conditioned on isolated local LSTM forecasts with zero peer weight exchange.
-    \item \textbf{E3-GL (Unfiltered Gossip + MADQN):} MADQN conditioned on collaborative LSTM forecasts under unfiltered $60\text{ s}$ gossip broadcasts.
-    \item \textbf{E3-APSM (Integrated Closed-Loop):} The complete proposed system integrating APSM semantic gating, Gossip Learning, and MADQN offloading.
-\end{enumerate}
+Notice how lines~3--10 execute on every $30\text{ s}$ measurement bin to keep predictions $\hat{y}_i(t+1)$ and surprise states strictly causal, whereas lines~11--18 enforce bandwidth control at $60\text{ s}$ intervals. In Semester~II, $\hat{y}_i(t+1)$ and $\varepsilon_i(t)$ will feed directly into each node's autonomous Agentic AI offloading policy.

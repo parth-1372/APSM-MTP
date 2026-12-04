@@ -80,14 +80,14 @@
 	{\bf{Abstract}}
 \end{center}
 {\em{\noindent 
-In decentralized Mobile Edge Computing (MEC) networks, edge servers must forecast volatile computational workloads and dynamically offload latency-sensitive tasks without relying on a centralized coordinator or single point of failure (SPOF). While peer-to-peer Gossip Learning (GL) enables collaborative sequence forecasting without raw data sharing, conventional implementations rely on blind periodic broadcasts that saturate capacity-limited wireless links with redundant parameter payloads scaling as $\mathcal{O}(|E|)$. Conversely, existing Multi-Agent Reinforcement Learning (MARL) offloading schemes operate reactively on instantaneous queue depths, suffering from reaction lag during sudden workload bursts.
+In decentralized Mobile Edge Computing (MEC) networks, edge servers rely on short-term workload forecasting to anticipate arrival bursts without relying on centralized coordinators or introducing a single point of failure (SPOF). Building upon the Mid-Semester~I baseline of unfiltered peer-to-peer Gossip Learning (GL) over spatial edge topologies, canonical GL still relies on blind periodic broadcasts whose redundant parameter traffic scales linearly with overlay edges as $\mathcal{O}(|E|)$, saturating capacity-limited wireless links.
 
-This thesis presents a unified, closed-loop edge intelligence framework coupling an Adaptive Predictive-Semantic Mechanism (APSM) for Gossip Learning with forecast-augmented Multi-Agent Deep Q-Networks (MADQN). On the model communication plane, each node trains a split-head Long Short-Term Memory (LSTM) forecaster and evaluates its strictly causal one-step-ahead prediction residual against a prequentially updated adaptive noise floor, suppressing semantically redundant parameter broadcasts while enforcing a deterministic heartbeat guard to prevent node isolation. On the execution and control plane, parameter-shared Masked Double Dueling MADQN agents ingest live collaborative workload forecasts alongside causal one-hop telemetry to proactively balance load across bounded-degree peer meshes over shared physical channels.
+This End-Semester~I progress report fulfills two core milestones of the Master's Thesis Project: (i)~the complete implementation and multi-scale evaluation of the \textbf{Adaptive Predictive-Semantic Mechanism (APSM)} for peer-to-peer Gossip Learning across $N \in \{10, 50, 100\}$ Porto cellular topologies driven by production traces from Alibaba Cluster Data v2017, and (ii)~a targeted literature survey and research-gap synthesis for integrating \textbf{Agentic AI} via proactive Multi-Agent Reinforcement Learning (MARL) task offloading in the upcoming semesters. Specifically, each node trains a split-head Long Short-Term Memory (LSTM) forecaster and filters outgoing weight transmissions using strictly causal one-step-ahead prediction residuals evaluated against a prequentially updated adaptive noise floor, subject to a deterministic heartbeat guard.
 
-Evaluated across 90 audited benchmark runs spanning three network scales ($N \in \{10, 50, 100\}$) on real production traces from Alibaba Cluster Data v2017 mapped onto Porto spatial topologies, APSM consistently reduces wireless model-update traffic by $52.17\%$ ($N=10$), $52.97\%$ ($N=50$), and $53.79\%$ ($N=100$)---eliminating $1.77\text{ GB}$ of redundant model transfers at $N=100$---while retaining $90.12\%$, $94.21\%$, and $104.17\%$ of collaborative forecasting gains over isolated local training. Across the three evaluated network scales, the integrated MADQN policy achieves task success rates of $84.15\%$, $95.73\%$, and $96.63\%$, respectively, at less than half the control-plane traffic (bytes) of unfiltered Gossip Learning. At $N=10$, an exploratory one-sided non-inferiority analysis using a post-hoc margin of $1.00$ percentage point yields a lower $95\%$ confidence bound of $+0.01$ percentage points ($p = 2.78 \times 10^{-6}$).
+Across $15$ audited five-seed runs per configuration spanning $N \in \{10, 50, 100\}$ edge servers ($45$ comparison runs including local baselines), APSM consistently suppresses $52.17\%$ ($N=10$), $52.97\%$ ($N=50$), and $53.79\%$ ($N=100$) of wireless model-update bytes---eliminating $1.77\text{ GB}$ of redundant payload traffic at $N=100$---while retaining $90.12\%$, $94.21\%$, and $104.17\%$ of collaborative forecasting accuracy gains over isolated local LSTM training. Complementing these validated forecasting results, our review of recent CTDE-based, decentralized MADQN, and forecast-assisted RL offloading studies isolates the key architectural gaps guiding Mid-Semester~II and End-Semester~II: unifying APSM-gated collaborative predictions with autonomous peer-to-peer offloading agents over shared physical channels.
 
 \vspace{0.3cm}
-\noindent\textbf{Keywords:} Decentralized Edge Computing, Workload Forecasting, Gossip Learning, Semantic Communication, APSM, MADQN, Task Offloading.
+\noindent\textbf{Keywords:} Decentralized Edge Computing, Workload Forecasting, Gossip Learning, Semantic Communication, APSM, Agentic AI, Proactive Offloading.
 	}}}}	
 \thispagestyle{empty}
 \clearpage
@@ -135,14 +135,6 @@ Evaluated across 90 audited benchmark runs spanning three network scales ($N \in
 \pdfbookmark[1]{List of Acronyms}{loa}
 \addstarredchapter{List of Acronyms}
 \include{FrontPages/Acronyms}
-\clearpage
-%..........................................................................................................................................
-% LIST OF SYMBOLS
-\fancyhead[LE]{\bfseries\small{List of Symbols}}
-\fancyhead[RO]{\bfseries\small{List of Symbols}}
-%\pdfbookmark[1]{List of Symbols}{los}
-%\addstarredchapter{List of Symbols}
-%\include{FrontPages/Symbols}
 \clearpage
 %..........................................................................................................................................
 \fancyhf{}
@@ -204,7 +196,7 @@ Evaluated across 90 audited benchmark runs spanning three network scales ($N \in
 
 %\chapter{Discussion and Conclusions}
 %\noindent \rule{6.6in}{0.01in}
-\include{chapters/6/name}\label{chap:cons_fscope}
+\include{chapters/6/name}\label{chap:disc_conc}
 \clearpage
 %\mbox{}
 \thispagestyle{empty}

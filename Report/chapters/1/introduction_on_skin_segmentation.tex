@@ -1,104 +1,44 @@
 \chapter{Introduction}
 \noindent \rule{6.6in}{0.01in}
 
-\textit{This chapter introduces the domain of decentralized edge computing, collaborative workload forecasting, and autonomous task offloading. It outlines the structural limitations of centralized orchestration and unfiltered peer-to-peer model synchronization, motivates the integration of semantic communication gating with proactive multi-agent reinforcement learning, and presents an overview of the proposed closed-loop framework, culminating in the formal problem statement and research objectives.}
-\newpage
+\textit{This End-Semester~I progress report documents the second milestone of a four-part Master's Thesis Project on decentralized edge intelligence. Building upon the Mid-Semester~I baseline of unfiltered peer-to-peer Gossip Learning (Tundo \emph{et al.}), this chapter introduces the problem of redundant model synchronization across capacity-limited edge topologies, establishes the four-semester project roadmap, and defines the End-Semester~I objectives: (i)~implementing and scaling the Adaptive Predictive-Semantic Mechanism (APSM) across $N \in \{10, 50, 100\}$ nodes, and (ii)~synthesizing the literature and research gaps for upcoming Agentic AI task offloading.}
+\vspace{0.3cm}
 
-\section{Context}
+\section{Decentralized Edge Computing and Collaborative Workload Forecasting}
 
-The rapid expansion of latency-sensitive Internet of Things (IoT) deployments, connected autonomous vehicles, industrial telemetry, and mobile augmented-reality applications has exposed the fundamental limitations of centralized cloud computing~\cite{kong2022edge}. Transporting high-volume raw data streams over wide-area backhaul networks to distant hyperscale data centers incurs prohibitive propagation delays, unpredictable jitter, and core-network congestion. Mobile Edge Computing (MEC) and Decentralized Function-as-a-Service (DFaaS) architectures address these constraints by co-locating micro-servers directly with cellular base stations and access points at the network perimeter~\cite{ciavotta2021dfaas,cicconetti2021decentralized}.
+The rapid growth of latency-critical Internet of Things (IoT) services, connected vehicular telemetry, industrial automation, and mobile augmented reality has exposed the architectural limits of centralized cloud processing~\cite{kong2022edge}. Streaming high-volume workload data across wide-area backhaul networks to distant data centers introduces unacceptable propagation latency and core-network congestion. Mobile Edge Computing (MEC) and Decentralized Function-as-a-Service (DFaaS) architectures address these bottlenecks by deploying lightweight compute micro-servers directly alongside cellular base stations and access points~\cite{ciavotta2021dfaas,cicconetti2021decentralized}.
 
-Unlike hyperscale cloud clusters with elastic resource pools, edge servers operate under tight physical budgets: finite compute throughput, bounded task queues, and constrained wireless link capacities. Moreover, empirical analyses of production cluster and serverless traces demonstrate that incoming workloads exhibit pronounced non-stationarity, diurnal periodicity, sudden micro-bursts, and spatial skew across geographically distributed sites~\cite{shahrad2020serverless,alibaba2017trace}. When an isolated edge node encounters an unanticipated arrival surge, its local queue saturates rapidly, causing tasks to violate strict execution deadlines or suffer admission drops. Horizontal peer-to-peer task offloading among neighboring edge nodes provides a viable mechanism to absorb transient hotspots~\cite{cicconetti2021decentralized,adu2026decentralized}, yet achieving consistent Quality-of-Service (QoS) without a central orchestrator remains a challenging distributed systems problem.
+Unlike elastic cloud data centers, edge micro-servers possess bounded CPU throughput, finite task queues, and capacity-constrained wireless links. Empirical analyses of production cluster and serverless traces—such as Alibaba Cluster Data v2017~\cite{alibaba2017trace} and Azure Functions~\cite{shahrad2020serverless}—show that edge workloads are strongly non-stationary, bursty, and spatially skewed. Accurate short-horizon workload forecasting based on Long Short-Term Memory (LSTM) networks~\cite{hochreiter1997long} is therefore critical for anticipating queue saturation before service-level agreements fail~\cite{tundo2025decentralized}.
 
-Proactive resource management relies on accurate short-term workload forecasting so that overloaded nodes can anticipate queue saturation before deadlines expire~\cite{tundo2025decentralized,giannopoulos2026decoffee}. Recurrent sequence architectures such as Long Short-Term Memory (LSTM) networks~\cite{hochreiter1997long} are widely adopted for modeling temporal dependencies in non-stationary resource utilization traces. However, training a forecaster solely on a single node's local history often fails to generalize under rare burst regimes, whereas aggregating raw user workload logs at a central server violates data-privacy requirements and consumes scarce uplink bandwidth.
+Centralized Federated Learning (FL)~\cite{mcmahan2017communication} avoids raw trace centralization by averaging local model weights at a central parameter server, yet star-topology coordination reintroduces a single point of failure (SPOF) and wide-area synchronization latency~\cite{yuan2024decentralized}. Decentralized Gossip Learning (GL)~\cite{ormandi2013gossip,hegedus2021decentralized} removes the coordinator completely by exchanging and merging model parameters directly across peer-to-peer links, as contrasted in Fig.~\ref{fig:fed_vs_gossip}.
 
-Federated Learning (FL)~\cite{mcmahan2017communication} avoids raw-data exposure by training models locally and synchronizing parameters through a central aggregator. Nevertheless, star-topology FL retains critical vulnerabilities in large-scale edge networks~\cite{yuan2024decentralized,hegedus2021decentralized}: the central parameter server constitutes a single point of failure (SPOF), creates an orchestration bottleneck as the network scales, and imposes repeated wide-area communication latency. Gossip Learning (GL)~\cite{ormandi2013gossip,hegedus2021decentralized} eliminates the central coordinator entirely through asynchronous, peer-to-peer model exchange and age-weighted parameter mixing across one-hop neighbors. As shown by Tundo~\emph{et al.}~\cite{tundo2025decentralized}, GL achieves forecasting accuracy competitive with centralized FL while providing inherent fault tolerance against node and link failures. Fig.~\ref{fig:fed_vs_gossip} contrasts centralized FL against decentralized peer-to-peer GL.
-
-\begin{figure}[!t]
+\begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.98\textwidth]{chapters/1/intfig/fed_vs_gossip.pdf}
+    \includegraphics[width=0.96\textwidth]{chapters/1/intfig/fed_vs_gossip.pdf}
     \caption{Architectural contrast between centralized Federated Learning (left), which relies on a central aggregator server and induces a single point of failure, and decentralized Gossip Learning (right), where edge nodes exchange and merge model weights directly across peer-to-peer links.}
     \label{fig:fed_vs_gossip}
 \end{figure}
 
-\section{Problem and Motivation}
+As demonstrated by Tundo~\emph{et al.}~\cite{tundo2025decentralized}—the baseline framework examined during Mid-Semester~I—peer-to-peer GL matches centralized FL in forecasting error while preserving robustness under node failures. However, eliminating the central server shifts the bottleneck onto peer-to-peer communication channels whenever every node broadcasts full neural weights indiscriminately on a fixed timer.
 
-The primary motivation for this thesis stems from the inadequacy of existing decentralized learning and task offloading schemes when deployed jointly over resource-constrained edge networks. Although peer-to-peer Gossip Learning removes the central coordinator, canonical implementations rely on \emph{blind periodic broadcasts}: every node serializes and transmits its complete neural network weights at fixed intervals regardless of whether local training has produced statistically meaningful updates~\cite{tundo2025decentralized,wang2022error}. Because aggregate synchronization traffic scales with the number of overlay edges, $\mathcal{O}(|E|)$, unfiltered periodic exchanges generate substantial redundant traffic as network size $N$ grows. In realistic MEC deployments, multi-kilobyte model frames share the same physical wireless channels used to offload latency-sensitive user tasks, causing control-plane traffic to directly contend with data-plane task execution.
+\section{Problem Motivation: From Unfiltered Gossip (Mid-Sem~I) to Semantic Scalability (End-Sem~I)}
 
-At the same time, existing edge intelligence literature exhibits a sharp decoupling between passive workload prediction and reactive task offloading. Standalone forecasting frameworks~\cite{tundo2025decentralized} evaluate prediction error offline on static traces without modeling discrete task arrivals, finite CPU queues, or physical link contention. Conversely, conventional Multi-Agent Reinforcement Learning (MARL) offloading schemes~\cite{chen2023multi,adu2026decentralized} react solely to instantaneous queue depths and channel states, suffering from reaction lag once queues approach saturation. While recent continuum frameworks such as DECOFFEE~\cite{giannopoulos2026decoffee} demonstrate the benefit of integrating LSTM forecasts into Double Dueling Deep Q-Networks~\cite{wang2016dueling,vanhasselt2016deep}, they omit peer-to-peer Gossip Learning and semantic communication suppression over shared links.
+In canonical peer-to-peer Gossip Learning~\cite{tundo2025decentralized}, each edge server serializes and transmits its complete model parameters to one-hop neighbors at every fixed synchronization interval, regardless of whether local training captured meaningful new behavior. Aggregate model-update traffic therefore scales linearly with overlay edge count, $\mathcal{O}(|E|)$, saturating shared edge links as deployments expand from small clusters ($N=10$) to city-scale meshes ($N=100$). At the same time, passive forecasting frameworks leave open how predicted load should drive autonomous runtime offloading—motivating the End-Semester~I investigation of semantic filtering alongside a targeted literature review of Agentic AI and Multi-Agent Reinforcement Learning (MARL).
 
-The defining challenges motivating this work are summarized as follows:
-\begin{itemize}
-    \item \textbf{Workload Volatility and Non-Stationarity:} Production edge workloads exhibit sharp arrival bursts and heterogeneous spatial skew, causing static or purely reactive policies to suffer queue overflows and deadline misses.
-    \item \textbf{Elimination of Central Coordinators:} Centralized cloud schedulers and FL parameter servers introduce single points of failure and wide-area latency that are incompatible with resilient edge operation.
-    \item \textbf{Shared-Channel Bandwidth Contention:} Unfiltered periodic gossip broadcasts flood capacity-limited wireless links with redundant parameter payloads, inflating transmission delays for offloaded tasks.
-    \item \textbf{Closed-Loop Decision Coupling:} Workload predictions are operationally useful only when integrated causally into autonomous, decentralized offloading agents capable of acting before local queues saturate.
-\end{itemize}
+\section{Four-Part Project Roadmap, Scope, and End-Semester~I Objectives}
 
-Table~\ref{tab:intro_paradigm_comparison} positions the proposed closed-loop framework relative to existing architectural paradigms across these core requirements. In the table, \emph{Shared Link Contention} indicates whether model-update frames and offloaded task payloads serialize through and compete on the same physical link queues; \emph{Partial} under decentralization denotes reliance on offline centralized training (CTDE) or optional cloud tiers, and \emph{Partial} under link contention denotes wireless channel modeling without coupled model-update traffic.
+This one-year Master's Thesis Project is structured into four sequential milestones, illustrated in Fig.~\ref{fig:mtp_roadmap}. During Part~1 (Mid-Semester~I), the baseline Tundo~\emph{et al.} Gossip Learning pipeline was studied and the initial semantic filtering concept was proposed without large-scale empirical validation. The current End-Semester~I report represents Part~2, while Parts~3 and~4 will incorporate autonomous RL-based task offloading in the second semester.
 
-\begin{table}[!t]
-\centering
-\caption{Comparison of Architectural Paradigms for Edge Forecasting and Task Offloading}
-\label{tab:intro_paradigm_comparison}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}X ccccc @{}}
-\toprule
-\textbf{Paradigm / Representative Work} &
-\textbf{\begin{tabular}[t]{@{}c@{}}No Central\\SPOF\end{tabular}} &
-\textbf{\begin{tabular}[t]{@{}c@{}}Semantic\\Gating\end{tabular}} &
-\textbf{\begin{tabular}[t]{@{}c@{}}Proactive\\Forecasting\end{tabular}} &
-\textbf{\begin{tabular}[t]{@{}c@{}}Closed-Loop\\Offloading\end{tabular}} &
-\textbf{\begin{tabular}[t]{@{}c@{}}Shared Link\\Contention\end{tabular}} \\
-\midrule
-Centralized FL~\cite{mcmahan2017communication} & No & No & Optional & No & No \\
-Unfiltered Gossip Learning~\cite{tundo2025decentralized} & Yes & No & Yes & No & No \\
-Reactive MARL Offloading~\cite{chen2023multi,adu2026decentralized} & Yes / CTDE & N/A & No & Yes & Partial \\
-Forecast-Assisted RL~\cite{giannopoulos2026decoffee} & Partial & No & Yes & Yes & No \\
-\textbf{Proposed APSM-MARL (This Work)} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\section{Decentralized Edge Forecasting and Autonomous Offloading}
-
-To resolve the tension between collaborative forecasting accuracy, wireless synchronization overhead, and real-time offloading performance, this thesis develops a unified, closed-loop architecture integrating semantic Gossip Learning with forecast-augmented Multi-Agent Reinforcement Learning. In this thesis, \emph{agentic intelligence} (Agentic AI) refers to autonomous edge-node software agents that perceive local system conditions, make independent workload-offloading decisions at runtime without a centralized coordinator, interact with the shared network environment, and refine their decision policies through reinforcement learning. Fig.~\ref{fig:agentic_edge_arch} illustrates the conceptual dual-plane operation across peer edge nodes.
-
-\begin{figure}[!t]
+\begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.98\textwidth]{chapters/1/intfig/agentic_edge_arch.pdf}
-    \caption{Conceptual overview of the proposed closed-loop edge intelligence framework. Each edge node couples a collaborative LSTM workload forecaster—regulated by semantic gossip gating—with an autonomous reinforcement learning offloading agent operating over shared peer-to-peer links.}
-    \label{fig:agentic_edge_arch}
+    \includegraphics[width=0.98\textwidth]{chapters/1/intfig/mtp_roadmap.pdf}
+    \caption{Four-milestone progression of the one-year Master's Thesis Project, highlighting Part~2 (End-Semester~I: APSM implementation, multi-scale validation across $N \in \{10, 50, 100\}$, and Agentic AI literature gap synthesis).}
+    \label{fig:mtp_roadmap}
 \end{figure}
 
-\subsection{Peer-to-Peer Gossip Learning for Workload Forecasting}
-Each edge node maintains a lightweight two-layer LSTM sequence forecaster~\cite{hochreiter1997long} trained continuously on sliding historical windows of local CPU utilization and temporal features. To balance collaborative generalization with node-level workload heterogeneity, the forecaster adopts a split-head personalization strategy in which the recurrent representation backbone is shared across one-hop peers via age-weighted gossip averaging~\cite{tundo2025decentralized}, while the final linear projection head remains local. This preserves peer-to-peer knowledge transfer without requiring raw workload traces to leave the originating node.
-
-\subsection{Adaptive Predictive-Semantic Mechanism (APSM)}
-To eliminate redundant parameter broadcasts on the model communication plane, each node incorporates an online pre-transmission semantic filter termed the Adaptive Predictive-Semantic Mechanism (APSM). At every discrete bin boundary, the node evaluates its strictly causal one-step-ahead prediction residual $\varepsilon_i(t) = |y_i(t) - \hat{y}_i(t \mid t-1)|$ against a prequentially updated adaptive noise threshold $\tau_i(t) = k \cdot \sigma(\mathcal{W}_{t-1}^{(W)})$ computed over a rolling window $\mathcal{W}$ of prior residuals. When $\varepsilon_i(t) \le \tau_i(t)$, the local update is deemed semantically redundant and its network broadcast is suppressed, subject to a bounded consecutive-suppression heartbeat $H$ that prevents node isolation. Across evaluated network scales ($N \in \{10, 50, 100\}$), this gating mechanism consistently reduces wireless model payload traffic by $52.17\%\text{--}53.79\%$ while retaining $90.12\%\text{--}104.17\%$ of the collaborative forecasting gain over isolated local training.
-
-\subsection{Proactive Multi-Agent Reinforcement Learning (MADQN)}
-On the execution and control plane, each edge server hosts an autonomous, parameter-shared Masked Double Dueling Deep Q-Network (MADQN) agent~\cite{wang2016dueling,vanhasselt2016deep}. Upon task arrival, the agent constructs a strictly causal, dimension-invariant local observation vector combining local queue occupancy, available CPU capacity, incoming task requirements, cached one-hop neighbor telemetry, and the live forward workload forecast $\hat{y}_i(t+1)$ alongside the semantic surprise signal $\varepsilon_i(t)$. Using topological neighbor action masking over fixed-slot neighbor encodings ($k_{\max}=8$), the agent decides between local execution and single-hop offloading without central runtime coordination, achieving task success rates of $84.15\%$ ($N=10$), $95.73\%$ ($N=50$), and $96.63\%$ ($N=100$).
-
-\subsection{Closed-Loop Shared-Channel Integration}
-Rather than evaluating forecasting and offloading in isolation, the proposed framework couples both planes within a strictly causal discrete-event network simulator driven by real production traces from Alibaba Cluster Trace v2017~\cite{alibaba2017trace} mapped onto spatial Porto cellular topologies. Offloaded task payloads and approved gossip model frames contend for bandwidth over shared full-duplex physical links, enabling rigorous end-to-end assessment of how semantic traffic suppression preserves channel capacity for deadline-critical task execution.
-
-\section{Problem Statement}
-
-Consider a geographically distributed edge network modeled as a sparse connected graph $G = (V, E)$ with $|V| = N$ heterogeneous edge nodes interconnected by capacity- and delay-constrained physical links $(i,j) \in E$. Each node $i \in V$ receives a non-stationary stream of latency-sensitive computational tasks characterized by CPU work demand, input payload size, and an execution deadline, while simultaneously maintaining a local recurrent workload forecaster and participating in peer-to-peer collaborative learning.
-
-The core problem addressed in this thesis is to design and validate a fully decentralized, closed-loop edge intelligence framework that (i) suppresses uninformative model synchronization traffic over shared peer-to-peer links using strictly causal semantic surprise gating without degrading collaborative forecasting fidelity, and (ii) couples the resulting real-time workload predictions with autonomous multi-agent reinforcement learning to proactively offload tasks, maximize task success rate under strict deadlines, and scale consistently across $N \in \{10, 50, 100\}$ edge topologies without centralized runtime coordination.
-
-\section{Objectives}
-
-The primary objectives of this thesis project are as follows:
+To maintain strict milestone clarity, this End-Semester~I report focuses exclusively on implemented forecasting results and next-stage offloading design analysis without claiming unimplemented RL simulation outcomes. Specifically, the End-Semester~I objectives are:
 \begin{itemize}
-    \item To investigate and characterize the communication-computation trade-offs of centralized Federated Learning, unfiltered Gossip Learning, and reactive multi-agent task offloading in resource-constrained edge environments.
-    \item To design and formalize the Adaptive Predictive-Semantic Mechanism (APSM) as an online, strictly causal pre-transmission gating filter for peer-to-peer Gossip Learning that eliminates redundant model broadcasts while preventing peer isolation via a deterministic heartbeat guard.
-    \item To develop a decentralized, dimension-invariant Multi-Agent Deep Q-Network (MADQN) task offloading policy augmented with live collaborative workload forecasts, semantic surprise signals, and topological neighbor action masking.
-    \item To construct a high-fidelity, strictly causal discrete-event simulator integrating real Alibaba Cluster Trace v2017 workloads~\cite{alibaba2017trace} and spatial Porto cellular topologies with explicit shared-channel link contention between model updates and task payloads.
-    \item To empirically evaluate and statistically validate the integrated framework across three network scales ($N \in \{10, 50, 100\}$) against local-only, reactive greedy, reactive MARL, local-forecast MARL, and unfiltered Gossip Learning baselines with respect to bandwidth reduction, forecasting gain retention, task success rate, and effective latency.
+    \item To implement the split-head LSTM forecaster and the online, strictly causal \textbf{Adaptive Predictive-Semantic Mechanism (APSM)} with prequential noise thresholding and a deterministic heartbeat guard over 3-edge-connected Porto topologies.
+    \item To empirically validate APSM scalability across three network sizes ($N \in \{10, 50, 100\}$) over five random seeds on Alibaba Cluster Data v2017, quantifying wireless model payload reduction and Collaborative Gain Retention ($\mathcal{R}$).
+    \item To conduct a focused literature review of recent Agentic AI / MARL edge offloading studies~\cite{chen2023multi,adu2026decentralized,giannopoulos2026decoffee} and formulate the research gaps guiding Mid-Semester~II and End-Semester~II.
 \end{itemize}
-
-\noindent\textbf{Research Contributions:} In fulfilling these objectives, this thesis makes four principal contributions: (i)~a split-head decentralized LSTM workload forecaster trained via age-weighted Gossip Learning; (ii)~an online, strictly causal APSM semantic gate that suppresses $>52\%$ of wireless model-update traffic while preserving $>90\%$ of collaborative forecasting gains; (iii)~a forecast-augmented, dimension-invariant Masked Double Dueling MADQN offloading policy operating without central runtime coordination; and (iv)~an integrated, trace-driven shared-channel evaluation across $N \in \{10, 50, 100\}$ edge topologies.
