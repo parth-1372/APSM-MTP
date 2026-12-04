@@ -1,0 +1,180 @@
+\documentclass[border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,shapes.geometric}
+
+\definecolor{navy}{RGB}{24,58,104}
+\definecolor{slate}{RGB}{55,71,79}
+\definecolor{pinkbg}{RGB}{253,232,242}
+\definecolor{pinkbd}{RGB}{190,60,120}
+\definecolor{lavbg}{RGB}{228,232,253}
+\definecolor{lavbd}{RGB}{90,105,195}
+\definecolor{yelbg}{RGB}{255,250,220}
+\definecolor{yelbd}{RGB}{200,155,20}
+\definecolor{grnbg}{RGB}{224,248,228}
+\definecolor{grnbd}{RGB}{45,145,75}
+\definecolor{rosebg}{RGB}{253,234,238}
+\definecolor{rosebd}{RGB}{195,75,95}
+\definecolor{peachbg}{RGB}{255,232,224}
+\definecolor{peachbd}{RGB}{205,95,65}
+\definecolor{bluebg}{RGB}{226,242,255}
+\definecolor{bluebd}{RGB}{45,115,190}
+\definecolor{purpbg}{RGB}{242,232,253}
+\definecolor{purpbd}{RGB}{130,75,180}
+\definecolor{iotbg}{RGB}{230,248,215}
+\definecolor{iotbd}{RGB}{65,130,35}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    >=Stealth,
+    stage/.style={
+        draw=#1, fill=#1!14, rounded corners=5pt, line width=1.0pt,
+        minimum width=3.1cm, minimum height=2.25cm, align=center, inner sep=5pt
+    },
+    mecnode/.style={
+        draw=purpbd, fill=purpbg, rounded corners=4pt, line width=0.95pt,
+        minimum width=2.85cm, minimum height=1.85cm, align=center, inner sep=4pt
+    },
+    arr/.style={->, >=Stealth, line width=1.05pt, draw=slate},
+    biarr/.style={<->, >=Stealth, line width=1.05pt, draw=slate},
+    fbred/.style={->, >=Stealth, line width=1.2pt, draw=rosebd},
+    fbgrn/.style={->, >=Stealth, line width=1.2pt, draw=grnbd}
+]
+
+% ================= 1. TACCO-CRB DECISION ENGINE =================
+\node[stage=lavbd, fill=lavbg] (s1) at (-6.8, 6.55) {%
+    \textbf{Task Queue}\\ \textbf{and Priority}\\[6pt]
+    \footnotesize Admission Queue\\
+    \footnotesize Priority Ordering
+};
+
+\node[stage=yelbd, fill=yelbg, right=0.45cm of s1] (s2) {%
+    \textbf{Risk Estimation}\\[6pt]
+    \footnotesize $\bullet$ Execution Risk ($E$)\\
+    \footnotesize $\bullet$ Cache Poisoning\\
+    \footnotesize \quad Risk
+};
+
+\node[stage=grnbd, fill=grnbg, right=0.45cm of s2] (s3) {%
+    \textbf{Utility Scoring}\\ \textbf{\& Server Selection}\\[6pt]
+    \footnotesize Joint Utility\\
+    \footnotesize Optimization
+};
+
+\node[stage=rosebd, fill=rosebg, right=0.45cm of s3] (s4) {%
+    \textbf{Data Access \&}\\ \textbf{Cache-Source Sel.}\\[6pt]
+    \footnotesize Local Cache \textbar{} Origin\\
+    \footnotesize Neighbor Cache
+};
+
+\node[stage=peachbd, fill=peachbg, right=0.45cm of s4] (s5) {%
+    \textbf{Update and}\\ \textbf{Adaptation}\\[6pt]
+    \footnotesize Beta Update \textbar{} CUSUM\\
+    \footnotesize Dual Price Update
+};
+
+\draw[arr] (s1) -- (s2);
+\draw[arr] (s2) -- (s3);
+\draw[arr] (s3) -- (s4);
+\draw[arr] (s4) -- (s5);
+
+\node[font=\sffamily\bfseries\normalsize, text=navy, above=4pt of s3] (eng_title)
+    {TACCO-CRB Decision Engine};
+
+\begin{scope}[on background layer]
+    \node[draw=pinkbd, fill=pinkbg, rounded corners=8pt, line width=1.2pt,
+          inner xsep=10pt, inner ysep=8pt, fit=(s1)(s5)(eng_title)] (engine) {};
+\end{scope}
+
+% ================= 2. MEC SERVERS (EDGE LAYER) =================
+\node[mecnode] (m1) at (-5.2, 1.85) {%
+    \textbf{MEC Server 1}\\[4pt]
+    \footnotesize Compute + Cache\\[2pt]
+    \scriptsize Exec.\ Risk ($E$)\\
+    \scriptsize Poisoning Risk
+};
+
+\node[mecnode, right=1.05cm of m1] (m2) {%
+    \textbf{MEC Server 2}\\[4pt]
+    \footnotesize Compute + Cache\\[2pt]
+    \scriptsize Exec.\ Risk ($E$)\\
+    \scriptsize Poisoning Risk
+};
+
+\node[mecnode, right=1.05cm of m2] (ms) {%
+    \textbf{MEC Server $S$}\\[4pt]
+    \footnotesize Compute + Cache\\[2pt]
+    \scriptsize Exec.\ Risk ($E$)\\
+    \scriptsize Poisoning Risk
+};
+
+\draw[<->, densely dotted, line width=1.0pt, draw=navy] (m1.east) -- (m2.west)
+    node[midway, above=2pt, align=center, font=\scriptsize\sffamily] {Collab.\\Caching};
+\draw[<->, densely dotted, line width=1.0pt, draw=navy] (m2.east) -- (ms.west)
+    node[midway, above=2pt, align=center, font=\scriptsize\sffamily] {Collab.\\Caching}
+    node[midway, below=2pt, font=\normalsize\bfseries] {$\cdots$};
+
+\node[font=\sffamily\bfseries\normalsize, text=navy, above=4pt of m2] (mec_title)
+    {MEC Servers (Edge Layer)};
+
+\begin{scope}[on background layer]
+    \node[draw=bluebd, fill=bluebg, rounded corners=8pt, line width=1.2pt,
+          inner xsep=10pt, inner ysep=7pt, fit=(m1)(ms)(mec_title)] (mec_layer) {};
+\end{scope}
+
+% ================= 3. PREDICTIVE-COLLABORATIVE CACHING =================
+\node[draw=yelbd, fill=yelbg, rounded corners=7pt, line width=1.15pt,
+      minimum width=4.6cm, minimum height=2.55cm, align=center, inner sep=6pt,
+      right=0.95cm of mec_layer] (pcc) {%
+    \textbf{\textcolor{navy}{Predictive-Collaborative Caching}}\\[8pt]
+    \footnotesize $\bullet$ Request History (EMA)\\[3pt]
+    \footnotesize $\bullet$ Popularity Estimation\\[3pt]
+    \footnotesize $\bullet$ Prefetching \& Collaboration
+};
+
+% ================= 4. BASE STATION & IOT DEVICES =================
+\node[draw=slate, fill=white, rounded corners=4pt, line width=1.0pt,
+      minimum width=3.4cm, minimum height=0.72cm, align=center,
+      below=1.05cm of mec_layer] (bs) {%
+    \textbf{Base Station (BS)}
+};
+
+\node[draw=iotbd, fill=iotbg, rounded corners=16pt, line width=1.2pt,
+      minimum width=10.8cm, minimum height=1.15cm, align=center,
+      below=0.75cm of bs] (iot) {%
+    \textbf{IoT Devices (IoDs)}\\[2pt]
+    \footnotesize Wearables \quad$\bullet$\quad Cameras \quad$\bullet$\quad Vehicles \quad$\bullet$\quad Smart Home \quad$\bullet$\quad Drones \quad$\bullet$\quad Industrial IoT
+};
+
+% ================= 5. INTER-LAYER ARROWS & FEEDBACK =================
+\draw[arr, line width=1.2pt] (-2.2, 5.12) -- (-2.2, 3.35)
+    node[midway, left=4pt, align=right, font=\footnotesize\sffamily]
+    {\textbf{Task Offloading}\\(Selected Server)};
+
+\draw[arr, line width=1.2pt] (0.8, 5.12) -- (0.8, 3.35)
+    node[midway, right=4pt, align=left, font=\footnotesize\sffamily]
+    {\textbf{Data Access}\\(Local / Neighbor / Origin)};
+
+\draw[biarr, draw=grnbd, line width=1.15pt] (mec_layer.east) -- (pcc.west);
+
+\draw[fbgrn] (pcc.north) -- (pcc.north |- engine.south)
+    node[midway, right=4pt, align=left, font=\footnotesize\sffamily, text=grnbd!80!black]
+    {\textbf{Updated Cache State}\\\textbf{and Popularity}};
+
+\draw[fbred] (mec_layer.west) -- ($(mec_layer.west -| engine.west)+(-0.65,0)$) |- (engine.west)
+    node[pos=0.28, left=4pt, align=right, font=\footnotesize\sffamily, text=rosebd!85!black]
+    {\textbf{Execution \& Cache Outcomes}\\(Success / Failure / Poisoning)\\[2pt]
+     \scriptsize Feedback to Risk Estimates\\ \scriptsize and Dual Prices};
+
+\draw[<->, >=Stealth, line width=1.15pt, draw=bluebd] (bs.south) -- (iot.north);
+
+\draw[biarr, line width=1.15pt] (bs.north) -- (mec_layer.south);
+\draw[arr, line width=1.2pt] (bs.west) -| ($(mec_layer.south west)+(0.8,0)$)
+    node[pos=0.25, below=3pt, align=center, font=\footnotesize\sffamily]
+    {\textbf{Task Upload}\\(Task Data and Requirements)};
+
+\end{tikzpicture}
+\end{document}
