@@ -1,0 +1,480 @@
+\documentclass[10pt]{article}
+\usepackage[paperwidth=16cm,paperheight=9cm,left=0.5cm,right=0.5cm,top=0.95cm,bottom=0.65cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{booktabs,tabularx,array}
+\usepackage{graphicx}
+\usepackage{algpseudocode}
+
+\graphicspath{{figures/}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+% --- Academic Palette ---
+\definecolor{NavyBlue}{RGB}{24,58,104}
+\definecolor{AccentBlue}{RGB}{30,95,180}
+\definecolor{SlateGray}{RGB}{55,71,79}
+\definecolor{LightTint}{RGB}{238,244,252}
+\definecolor{GreenBg}{RGB}{235,248,240}
+\definecolor{GreenBd}{RGB}{34,139,84}
+\definecolor{AmberBg}{RGB}{255,247,232}
+\definecolor{AmberBd}{RGB}{195,110,10}
+\definecolor{GrayBd}{RGB}{185,195,205}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\leftmargini}{1.3em}
+
+% --- Card Macro ---
+\newcommand{\card}[4][NavyBlue]{%
+    \begin{tikzpicture}
+        \node[draw=#1, fill=#1!6, rounded corners=3pt, line width=0.8pt,
+              text width=\dimexpr#2-12pt\relax, inner sep=6pt, align=left] (box) {%
+            {\color{#1}\bfseries\small #3}\\[3pt]
+            {\footnotesize #4}
+        };
+    \end{tikzpicture}%
+}
+
+% --- Slide Chrome Macro ---
+\newcommand{\StartSlide}[2]{%
+    \clearpage
+    \begin{tikzpicture}[remember picture,overlay]
+        % Top bar
+        \fill[NavyBlue] (current page.north west) rectangle ([yshift=-0.78cm]current page.north east);
+        \fill[AccentBlue] ([yshift=-0.78cm]current page.north west) rectangle ([yshift=-0.83cm]current page.north east);
+        \node[anchor=west, text=white, font=\sffamily\bfseries\large]
+            at ([xshift=0.45cm,yshift=-0.39cm]current page.north west) {#1};
+        \node[anchor=east, text=white!90, font=\sffamily\footnotesize]
+            at ([xshift=-0.45cm,yshift=-0.39cm]current page.north east) {#2};
+        % Bottom bar
+        \fill[SlateGray] (current page.south west) rectangle ([yshift=0.48cm]current page.south east);
+        \node[anchor=west, text=white, font=\sffamily\scriptsize]
+            at ([xshift=0.40cm,yshift=0.24cm]current page.south west)
+            {Parthkumar Mungra (2022IMT-082)};
+        \node[anchor=center, text=white, font=\sffamily\scriptsize]
+            at ([yshift=0.24cm]current page.south)
+            {End-Semester I MTP \;\textbar\; ABV-IIITM Gwalior};
+        \node[anchor=east, text=white, font=\sffamily\scriptsize]
+            at ([xshift=-0.40cm,yshift=0.24cm]current page.south east)
+            {\textbf{08/12/2026} \;\textbar\; Page \thepage{} / \pageref{LastSlide}};
+    \end{tikzpicture}%
+    \vspace*{0.02cm}
+}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: TITLE SLIDE
+% ==============================================================================
+\begin{tikzpicture}[remember picture,overlay]
+    % Top Navy Banner
+    \fill[NavyBlue] (current page.north west) rectangle ([yshift=-3.65cm]current page.north east);
+    \fill[AccentBlue] ([yshift=-3.65cm]current page.north west) rectangle ([yshift=-3.76cm]current page.north east);
+    % Subtitle & Title inside Banner
+    \node[anchor=north west, text=white!90, font=\sffamily\footnotesize]
+        at ([xshift=0.55cm,yshift=-0.55cm]current page.north west)
+        {Master's Thesis Project (Part 2 of 4) --- End-Semester I Evaluation};
+    \node[anchor=west, text=white, text width=12.4cm, align=left, font=\sffamily\bfseries\Large]
+        at ([xshift=0.55cm,yshift=-2.15cm]current page.north west)
+        {Decentralized Edge Workload Forecasting Using\\Semantic Gossip Learning and Agentic AI};
+    % Logo Badge Top-Right
+    \node[fill=white, rounded corners=3pt, inner sep=3pt, anchor=north east]
+        at ([xshift=-0.45cm,yshift=-0.45cm]current page.north east)
+        {\includegraphics[width=1.55cm]{ABV_IIITM_Logo.jpeg}};
+    % Author & Details in Lower White Region
+    \node[anchor=north, align=center]
+        at ([yshift=-4.15cm]current page.north) {%
+            {\large\bfseries Parthkumar Mungra}\quad{\normalsize (Roll No.: \textbf{2022IMT-082})}\\[4pt]
+            {\small Integrated Post Graduate M.Tech in Information Technology}
+        };
+    \node[draw=GrayBd, fill=LightTint, rounded corners=4pt, inner sep=8pt,
+          text width=12.6cm, align=center, anchor=north]
+        at ([yshift=-5.65cm]current page.north) {%
+            \small
+            \textbf{Supervisor:} Dr.\ Mahendra Shukla \quad\textbar\quad
+            \textbf{Institute:} ABV-IIITM, Gwalior\\[4pt]
+            \textbf{Presentation Date:} 08 December 2026 \quad\textbar\quad
+            \textbf{Focus:} APSM Scalability ($N{=}10,50,100$) \& Agentic AI Gap Review
+        };
+    % Bottom Footer
+    \fill[SlateGray] (current page.south west) rectangle ([yshift=0.48cm]current page.south east);
+    \node[anchor=west, text=white, font=\sffamily\scriptsize]
+        at ([xshift=0.40cm,yshift=0.24cm]current page.south west)
+        {Department of Information Technology \;\textbar\; ABV-IIITM Gwalior};
+    \node[anchor=east, text=white, font=\sffamily\scriptsize]
+        at ([xshift=-0.40cm,yshift=0.24cm]current page.south east)
+        {\textbf{08/12/2026} \;\textbar\; Page \thepage{} / \pageref{LastSlide}};
+\end{tikzpicture}%
+\null
+
+% ==============================================================================
+% SLIDE 2: PRESENTATION OUTLINE
+% ==============================================================================
+\StartSlide{Presentation Outline}{Overview}
+\vspace{0.15cm}
+\begin{minipage}[t]{0.52\textwidth}
+    \card[NavyBlue]{\linewidth}{Talk Structure (10--12 Min Presentation + Q\&A)}{%
+        \begin{enumerate}\setlength\itemsep{5pt}
+            \item \textbf{Context \& Four-Part MTP Roadmap}\\
+                  {\scriptsize Mid-Sem I recap $\to$ End-Sem I scope}
+            \item \textbf{Literature Review \& Research Gaps}\\
+                  {\scriptsize Gossip Learning + Agentic AI / MARL offloading}
+            \item \textbf{APSM Methodology \& Implementation}\\
+                  {\scriptsize Porto topologies, split-head LSTM, causal gating}
+            \item \textbf{Multi-Scale Results ($N \in \{10, 50, 100\}$)}\\
+                  {\scriptsize Payload savings \& Collaborative Gain Retention}
+            \item \textbf{Conclusions \& Semester II Work Plan}\\
+                  {\scriptsize Proactive MADQN integration roadmap}
+        \end{enumerate}
+    }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+    \card[GreenBd]{\linewidth}{End-Semester I Milestones (This Talk)}{%
+        \begin{itemize}\setlength\itemsep{5pt}
+            \item \textbf{Implemented \& Validated:} Full APSM semantic gating across $N{=}10, 50, 100$ nodes over 5 seeds.
+            \item \textbf{Literature Synthesis:} Surveyed 2021--2026 GL and MARL offloading papers to define Sem~II gaps.
+            \item \textbf{Deferred to Sem~II:} Agentic AI (MADQN) training, task offloading \& closed-loop tests.
+        \end{itemize}
+    }
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 3: CONTEXT & MOTIVATION
+% ==============================================================================
+\StartSlide{Motivation: Centralized FL vs.\ Decentralized Gossip Learning}{1.\ Introduction \& Roadmap}
+\vspace{0.1cm}
+\begin{minipage}[c]{0.40\textwidth}
+    \begin{itemize}\setlength\itemsep{6pt}
+        \small
+        \item \textbf{Edge Constraints:} Bounded CPU/queues facing bursty, non-stationary IoT demand.
+        \item \textbf{Short-Term Forecasting:} LSTM models anticipate arrival surges early.
+        \item \textbf{Federated Learning Limit:} Central server induces a \textbf{SPOF} and sync bottleneck.
+        \item \textbf{Gossip Learning (GL):} Fully P2P weight mixing, yet blind periodic sends scale as $\mathcal{O}(|E|)$.
+    \end{itemize}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.58\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fed_vs_gossip.pdf}
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 4: ROADMAP & OBJECTIVES
+% ==============================================================================
+\StartSlide{Four-Part Project Roadmap \& End-Semester I Objectives}{1.\ Introduction \& Roadmap}
+\vspace{0.05cm}
+\centering
+\includegraphics[width=0.95\textwidth]{mtp_roadmap.pdf}
+\vspace{0.25cm}
+
+\raggedright
+\begin{minipage}[t]{0.47\textwidth}
+    \card[AmberBd]{\linewidth}{Problem Addressed in End-Sem I}{%
+        Unfiltered GL (Tundo~\emph{et al.}, Mid-Sem~I) transmits full model weights every round regardless of novelty, saturating shared links as clusters scale to $N{=}100$.
+    }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.50\textwidth}
+    \card[NavyBlue]{\linewidth}{End-Semester I Deliverables}{%
+        \begin{itemize}\setlength\itemsep{2pt}
+            \item Implement split-head LSTM + causal APSM gating.
+            \item Validate scalability across $N \in \{10, 50, 100\}$ nodes.
+            \item Review Agentic AI / RL offloading literature gaps.
+        \end{itemize}
+    }
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 5: LITERATURE REVIEW TABLE
+% ==============================================================================
+\StartSlide{Literature Review: Gossip Forecasting \& Agentic AI Offloading}{2.\ Literature Review}
+\vspace{0.1cm}
+{\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{} p{2.8cm} p{3.1cm} c X @{}}
+\toprule
+\textbf{Author} & \textbf{Journal / Venue} & \textbf{Pub.\ Year} & \textbf{Key Characteristics} \\
+\midrule
+Tundo~\emph{et al.} & IEEE Trans.\ Netw.\ Serv.\ Manag.\ (TNSM) & 2025 &
+Decentralized P2P LSTM Gossip Learning over $k$-edge-connected overlays with age-weighted merging; blind periodic broadcasts ($\mathcal{O}(|E|)$), offline only. \\
+Heged\H{u}s~\emph{et al.} & J.\ Parallel Distrib.\ Comput.\ (JPDC) & 2021 &
+Established GL convergence parity with centralized FL and superior fault tolerance; lacks workload-aware semantic filtering. \\
+Wang~\emph{et al.} & IEEE Trans.\ Parallel Distrib.\ Syst.\ (TPDS) & 2022 &
+Error-compensated gradient sparsification for edge training; compresses uniformly without gating low-surprise rounds. \\
+Chen~\emph{et al.} & Digital Signal Processing (Elsevier) & 2023 &
+Cooperative CTDE-based MARL offloading across multi-edge servers; reactive to instantaneous queues, no workload forecasts. \\
+Adu~\emph{et al.} & Sensors (MDPI) & 2026 &
+Decentralized MADQN partial offloading under wireless contention; reactive policy, omits graph-constrained neighbor action masking. \\
+Giannopoulos~\emph{et al.} (DECOFFEE) & arXiv:2604.24507 & 2026 &
+Integrates LSTM workload forecasts with Double Dueling DQN offloading; omits peer Gossip Learning and shared-link semantic gating. \\
+\bottomrule
+\end{tabularx}}
+
+% ==============================================================================
+% SLIDE 6: IDENTIFIED RESEARCH GAPS
+% ==============================================================================
+\StartSlide{Identified Research Gaps (Bridging End-Sem I to Semester II)}{2.\ Literature Review}
+\vspace{0.22cm}
+\begin{minipage}[t]{0.315\textwidth}
+    \card[GreenBd]{\linewidth}{Gap 1: Unfiltered Gossip}{%
+        \begin{itemize}\setlength\itemsep{4pt}
+            \item Blind periodic GL scales at $\mathcal{O}(|E|)$ and floods wireless links.
+            \item \textbf{End-Sem I Solution:} Online APSM filters low-novelty model broadcasts causally.
+        \end{itemize}
+    }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.315\textwidth}
+    \card[NavyBlue]{\linewidth}{Gap 2: Reactive MARL Lag}{%
+        \begin{itemize}\setlength\itemsep{4pt}
+            \item Chen~\emph{et al.} \& Adu~\emph{et al.} react only after local queues fill.
+            \item \textbf{Sem II Target:} Augment MARL agents with live collaborative LSTM forecasts.
+        \end{itemize}
+    }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.315\textwidth}
+    \card[AmberBd]{\linewidth}{Gap 3: Link Contention}{%
+        \begin{itemize}\setlength\itemsep{4pt}
+            \item DECOFFEE omits P2P gossip and physical link contention.
+            \item \textbf{Sem II Target:} Joint closed-loop evaluation of tasks + gossip traffic.
+        \end{itemize}
+    }
+\end{minipage}
+
+\vspace{0.45cm}
+\begin{center}
+    \begin{tikzpicture}
+        \node[draw=NavyBlue, fill=LightTint, rounded corners=3pt, inner sep=6pt, text width=13.8cm, align=center, font=\footnotesize] {%
+            \textbf{Core Bridge:} End-Semester~I eliminates $>52\%$ of redundant gossip traffic while preserving forecasting accuracy so Semester~II Agentic AI offloading can rely on bandwidth-safe, predictive collaboration.
+        };
+    \end{tikzpicture}
+\end{center}
+
+% ==============================================================================
+% SLIDE 7: TOPOLOGY & TRACE SETUP
+% ==============================================================================
+\StartSlide{Spatial Edge Topologies \& Causal Trace Pipeline}{3.\ APSM Methodology}
+\vspace{0.08cm}
+\begin{minipage}[c]{0.42\textwidth}
+    \centering
+    \includegraphics[width=0.72\linewidth]{porto_topology_10n.png}\\[2pt]
+    {\scriptsize Porto $N{=}10$ ($k{=}3$ mesh, $16$ edges, $d_{\max}{=}4$)}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.55\textwidth}
+    \raggedright
+    \begin{itemize}\setlength\itemsep{5pt}
+        \small
+        \item \textbf{Multi-Scale Porto Overlays ($k{=}3$):}\\
+              $N{=}10$ ($16$ edges), $N{=}50$ ($85$ edges), $N{=}100$ ($168$ edges); degree $\le 7$.
+        \item \textbf{Physical Link Delay:} $\text{RTT}_{uv}{\in}[5,40]\text{ ms}$, $R_{uv}{\in}[50,200]\text{ Mbps}$;
+              $d_{\text{tx}} = \frac{8B}{R_{uv}} + \frac{\text{RTT}_{uv}}{2}$.
+        \item \textbf{Alibaba Trace v2017:} $11.5\text{ h}$ overlap $\to$ $1,380$ bins ($\Delta t_{\text{bin}}{=}30\text{ s}$).
+        \item \textbf{Causal Split:} $60\%$ train / $15\%$ val / $25\%$ held-out test ($345$ bins).
+        \item \textbf{Input Tensor:} $L{=}8$ bins ($240\text{ s}$) $\times$ $7$ strictly causal features.
+    \end{itemize}
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 8: SPLIT-HEAD LSTM & GOSSIP MERGE
+% ==============================================================================
+\StartSlide{Split-Head Edge LSTM \& Age-Weighted Gossip Merge}{3.\ APSM Methodology}
+\vspace{0.18cm}
+\begin{minipage}[t]{0.46\textwidth}
+    \card[NavyBlue]{\linewidth}{Split-Head Personalization}{%
+        \begin{itemize}\setlength\itemsep{5pt}
+            \item \textbf{Shared Backbone:} 2-layer LSTM ($h{=}32$, dropout $0.15$) + Dense ($32{\to}16$, ReLU).
+            \item \textbf{Frame Size:} $S_{\text{model}} = 56,920\text{ B}$ (incl.\ $24\text{ B}$ header).
+            \item \textbf{Private Head:} Final linear layer ($16{\to}1$) stays local to match node-specific load scales.
+            \item \textbf{Equal Cadence:} Checked every $60\text{ s}$ ($2$ bins).
+        \end{itemize}
+    }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.51\textwidth}
+    \card[AccentBlue]{\linewidth}{Damped Age-Weighted Merge (Eq.~3.1)}{%
+        \vspace{-0.15cm}
+        \[
+            \boldsymbol{\theta}_{\text{peer}} = \frac{\sum_{j \in \mathcal{P}_i} \tilde{a}_j \boldsymbol{\theta}_j}{\sum_{j \in \mathcal{P}_i} \tilde{a}_j}, \qquad
+            \boldsymbol{\theta}_i^{\text{new}} = \alpha_{\text{self}} \boldsymbol{\theta}_i + (1 - \alpha_{\text{self}}) \boldsymbol{\theta}_{\text{peer}}
+        \]
+        \begin{itemize}\setlength\itemsep{4pt}
+            \item $\tilde{a}_j = \max(1.0, a_j)$: weights mature peer models higher ($\text{age\_decay}{=}0.05$ on merge).
+            \item $\alpha_{\text{self}} = 0.70$: anchors $70\%$ local weights to prevent abrupt multi-peer overwrites.
+        \end{itemize}
+    }
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 9: APSM MATHEMATICAL FORMULATION & FLOWCHART
+% ==============================================================================
+\StartSlide{Adaptive Predictive-Semantic Mechanism (APSM)}{3.\ APSM Methodology}
+\vspace{0.02cm}
+\begin{minipage}[c]{0.49\textwidth}
+    {\footnotesize
+    \begin{itemize}\setlength\itemsep{4pt}
+        \item \textbf{Causal Residual (Eq.~3.2):} $\varepsilon_i(t) = \bigl| y_i(t) - \hat{y}_i(t \mid t-1) \bigr|$
+        \item \textbf{Prequential Threshold (Eq.~3.3):}
+              \[
+                  \tau_i(t) = \begin{cases} k_{\text{APSM}} \cdot \sigma(\mathcal{W}_{i, t-1}^{(W)}), & |\mathcal{W}_{i, t-1}| \ge W_{\min} \\ +\infty, & \text{otherwise} \end{cases}
+              \]
+              ($k_{\text{APSM}}{=}1.5$, $W{=}50$, $W_{\min}{=}10$; scored \emph{before} appending $\varepsilon_i(t)$)
+        \item \textbf{Latch \& Adapt:} If $\varepsilon_i(t) > \tau_i(t)$, latch surprise and run $2$ online gradient steps ($\text{lr}=5\times 10^{-4}$).
+        \item \textbf{60\,s Gossip Gate (Eq.~3.4):} Transmit iff warmup ($|\mathcal{W}_i|{<}10$), $\text{surprise\_latched}$, or heartbeat ($c_i \ge H{=}5$).
+    \end{itemize}}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.49\textwidth}
+    \centering
+    \includegraphics[width=0.90\linewidth]{apsm_workflow.pdf}
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 10: ALGORITHM 1
+% ==============================================================================
+\StartSlide{Algorithm 1: End-Sem I APSM Gossip Forecasting Loop}{3.\ APSM Methodology}
+\vspace{0.08cm}
+\begin{minipage}[c]{0.65\textwidth}
+    {\scriptsize
+    \begin{algorithmic}[1]
+        \State Initialize split-head $\boldsymbol{\theta}_i$, window $\mathcal{W}_i$, $c_i \leftarrow 0$, $\text{surprise\_latched} \leftarrow \text{False}$
+        \For{each $30\text{ s}$ bin boundary $t = 1, \dots, N_{\text{bins}}$}
+            \State Deliver due peer frames $(\boldsymbol{\theta}_j, a_j)$ into $\text{inbox}_i$
+            \State Observe $y_i(t)$; compute $\varepsilon_i(t) = |y_i(t) - \hat{y}_i(t \mid t-1)|$
+            \State Compute $\tau_i(t) = 1.5\sigma(\mathcal{W}_{i, t-1}^{(50)})$; append $\varepsilon_i(t)$ to $\mathcal{W}_i$
+            \If{$|\mathcal{W}_i| \ge 10$ \textbf{and} $\varepsilon_i(t) > \tau_i(t)$}
+                \State $\text{surprise\_latched} \leftarrow \text{True}$; run $2$ online gradient steps
+            \EndIf
+            \State Merge $\text{inbox}_i$ peers (Eq.~3.1); forecast $\hat{y}_i(t+1)$
+            \If{$t \bmod 2 = 0$ ($60\text{ s}$ gossip checkpoint)}
+                \If{$|\mathcal{W}_i| < 10$ \textbf{or} $\text{surprise\_latched}$ \textbf{or} $c_i \ge 5$}
+                    \State Broadcast $\boldsymbol{\theta}_i$ ($56,920\text{ B}$); clear latch; $c_i \leftarrow 0$
+                \Else
+                    \State Suppress ($0\text{ B}$); $c_i \leftarrow c_i + 1$
+                \EndIf
+            \EndIf
+        \EndFor
+    \end{algorithmic}}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.33\textwidth}
+    \card[NavyBlue]{\linewidth}{Operational Guarantees}{%
+        \begin{itemize}\setlength\itemsep{4pt}
+            \item \textbf{No Self-Masking:} Threshold uses prior window $\mathcal{W}_{i,t-1}$.
+            \item \textbf{Zero Missed Shifts:} Latch bridges $30\text{ s}$ bursts to $60\text{ s}$ checks.
+            \item \textbf{Anti-Isolation:} Heartbeat $H{=}5$ syncs quiet nodes every $300\text{ s}$.
+        \end{itemize}
+    }
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 11: RESULTS I — COMMUNICATION SCALING
+% ==============================================================================
+\StartSlide{Results I: Wireless Model Payload Scaling ($N \in \{10, 50, 100\}$)}{4.\ Scalability Results}
+\vspace{0.12cm}
+\begin{minipage}[c]{0.42\textwidth}
+    {\scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{@{} cccc @{}}
+        \toprule
+        \textbf{Scale} & \textbf{GL (MB)} & \textbf{APSM (MB)} & \textbf{Reduction} \\
+        \midrule
+        $N{=}10$  & $313.29$   & $149.86$   & $\mathbf{52.17\%}$ \\
+        $N{=}50$  & $1,664.34$ & $782.72$   & $\mathbf{52.97\%}$ \\
+        $N{=}100$ & $3,289.52$ & $1,519.92$ & $\mathbf{53.79\%}$ \\
+        \bottomrule
+    \end{tabular}}
+    \vspace{0.35cm}
+    \begin{itemize}\setlength\itemsep{5pt}
+        \small
+        \item Unfiltered GL grows $>10\times$ from $N{=}10$ to $N{=}100$ ($3.29\text{ GB}$ over $2.875\text{ h}$).
+        \item APSM suppresses \textbf{52.48\%--53.72\%} of gossip checks consistently.
+        \item Eliminates \textbf{1.77\,GB} of redundant model transfers at $N{=}100$.
+    \end{itemize}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.56\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig_comm_scaling_es1.pdf}
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 12: RESULTS II — FORECASTING ACCURACY & RETENTION
+% ==============================================================================
+\StartSlide{Results II: Forecasting Accuracy \& Collaborative Gain Retention}{4.\ Scalability Results}
+\vspace{0.1cm}
+\begin{minipage}[c]{0.38\textwidth}
+    \card[NavyBlue]{\linewidth}{Gain Retention (Eq.~4.1)}{%
+        \[
+            \mathcal{R} = \frac{\text{MSE}_{\text{Local}} - \text{MSE}_{\text{APSM}}}{\text{MSE}_{\text{Local}} - \text{MSE}_{\text{GL}}} \times 100\%
+        \]
+    }
+    \vspace{0.2cm}
+    \begin{itemize}\setlength\itemsep{4pt}
+        \footnotesize
+        \item \textbf{5-Seed Mean} over $345$ held-out test bins per node.
+        \item \textbf{Retention Scales Up:} $90.12\%$ ($N{=}10$) $\to$ $94.21\%$ ($N{=}50$) $\to$ $\mathbf{104.17\%}$ ($N{=}100$).
+        \item \textbf{Tighter Stability:} Lowest seed std at every scale ($\pm 0.000010$--$0.000029$).
+        \item \textbf{vs.\ Naive Persistence:} $\approx 29\%$ MSE cut at $N{=}10$.
+    \end{itemize}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.60\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fig_forecast_retention_es1.pdf}
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 13: CONCLUSIONS & SEMESTER II PLAN
+% ==============================================================================
+\StartSlide{End-Semester I Conclusions \& Semester II Work Plan}{5.\ Conclusions \& Plan}
+\vspace{0.18cm}
+\begin{minipage}[t]{0.48\textwidth}
+    \card[GreenBd]{\linewidth}{End-Sem I Achievements (Completed)}{%
+        \begin{itemize}\setlength\itemsep{5pt}
+            \item Implemented split-head LSTM + causal APSM gating over 3-edge-connected Porto meshes.
+            \item Validated across $N{=}10,50,100$: \textbf{52.17\%--53.79\%} payload savings ($1.77\text{ GB}$ saved at $N{=}100$).
+            \item Retained \textbf{90.12\%--104.17\%} collaborative forecasting gain with lower variance.
+            \item Established Agentic AI / MARL offloading gaps from 2021--2026 studies.
+        \end{itemize}
+    }
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.49\textwidth}
+    \card[NavyBlue]{\linewidth}{Semester II Roadmap (Parts 3 \& 4)}{%
+        \begin{itemize}\setlength\itemsep{5pt}
+            \item \textbf{Part 3 (Mid-Sem II):} Build proactive Masked Double Dueling MADQN agents using live APSM forecasts ($\hat{y}_i, \varepsilon_i$).
+            \item \textbf{Part 4 (End-Sem II):} Run closed-loop evaluation with shared-channel contention between tasks \& gossip frames.
+            \item Measure Task Success Rate, Deadline Miss Rate, effective latency \& statistical significance.
+        \end{itemize}
+    }
+\end{minipage}
+
+% ==============================================================================
+% SLIDE 14: THANK YOU / Q&A
+% ==============================================================================
+\StartSlide{Thank You \& Discussion}{Q\&A}
+\label{LastSlide}
+\vspace{0.85cm}
+\begin{center}
+    {\Huge\bfseries\color{NavyBlue} Thank You!}\\[0.28cm]
+    {\Large\color{SlateGray} Questions \& Discussion}\\[0.75cm]
+    \begin{tikzpicture}
+        \node[draw=NavyBlue, fill=LightTint, rounded corners=4pt, line width=0.9pt,
+              inner sep=10pt, text width=13.2cm, align=center, font=\small] {%
+            \textbf{End-Semester I Summary (08/12/2026)}\\[4pt]
+            \textbf{APSM Gating:} $52.17\%\text{--}53.79\%$ payload savings \;\textbar\; $90.12\%\text{--}104.17\%$ Gain Retention ($N \in \{10,50,100\}$)\\[3pt]
+            \textbf{Semester II Focus:} Proactive Agentic AI (MADQN) Task Offloading over Shared Physical Links
+        };
+    \end{tikzpicture}
+\end{center}
+
+\end{document}
