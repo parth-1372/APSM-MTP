@@ -18,7 +18,7 @@ A retention score of $\mathcal{R} = 100\%$ denotes exact MSE parity with unfilte
 
 Table~\ref{tab:es1_comm} details total model-update payload volume, absolute byte savings, percentage byte reduction, and scheduled gossip check suppression rates across all three evaluated network scales.
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Model-Update Traffic Scaling and APSM Suppression Efficiency Across Network Sizes}
 \label{tab:es1_comm}
@@ -42,9 +42,9 @@ $N = 100$ ($168$ edges) & $3,289.52$ & $1,519.92$ & $1,769.60$ & $\mathbf{53.79\
 
 As visualized in Fig.~\ref{fig:es1_comm_scaling}, unfiltered Gossip Learning grows linearly with overlay link count $|E|$, surging from $313.29\text{ MB}$ at $N=10$ to $3,289.52\text{ MB}$ ($3.29\text{ GB}$) at $N=100$ within just $2.875\text{ hours}$. Such heavy periodic broadcasts directly threaten data-plane link queues once task offloading is enabled in Semester~II.
 
-\begin{figure}[!ht]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.86\textwidth]{chapters/5/resfig/fig_comm_scaling_es1.pdf}
+    \includegraphics[width=0.78\textwidth]{chapters/5/resfig/fig_comm_scaling_es1.pdf}
     \caption{Model-update payload volume exchanged over the $2.875\text{-hour}$ held-out test window comparing Unfiltered Gossip Learning against APSM semantic gating across $N \in \{10, 50, 100\}$.}
     \label{fig:es1_comm_scaling}
 \end{figure}
@@ -55,7 +55,7 @@ Crucially, APSM maintains and slightly strengthens its suppression efficiency as
 
 Eliminating over half of all gossip broadcasts is operationally valuable only if collaborative prediction accuracy remains intact. Table~\ref{tab:es1_forecast} reports the five-seed mean $\pm$ sample standard deviation of held-out test MSE alongside Collaborative Gain Retention $\mathcal{R}$ (Eq.~4.1).
 
-\begin{table}[!ht]
+\begin{table}[H]
 \centering
 \caption{Held-Out Test Forecasting Error (MSE, Mean $\pm$ Sample Std Dev over 5 Seeds) and Gain Retention}
 \label{tab:es1_forecast}
@@ -79,9 +79,9 @@ $N = 100$ & $0.038085 \pm 0.000021$ & $0.037633 \pm 0.000018$ & $0.037614 \pm 0.
 
 At $N=10$, every learned LSTM variant strongly outperforms the Naive Persistence baseline ($\text{MSE} = 0.050809$), reducing prediction error by $27.05\%$ (\texttt{Local LSTM}), $29.38\%$ (\texttt{Unfiltered GL}), and $29.15\%$ (\texttt{APSM}). Fig.~\ref{fig:es1_forecast_ret} highlights two compelling scalability trends from Table~\ref{tab:es1_forecast}. First, APSM consistently exhibits tighter run-to-run variance than isolated training across all scales ($\text{std} = 0.000029$ vs.\ $0.000142$ at $N=10$).
 
-\begin{figure}[!ht]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.94\textwidth]{chapters/5/resfig/fig_forecast_retention_es1.pdf}
+    \includegraphics[width=0.90\textwidth]{chapters/5/resfig/fig_forecast_retention_es1.pdf}
     \caption{(a) Held-out test MSE across isolated Local LSTM, Unfiltered GL, and APSM forecasters; (b) Collaborative Gain Retention $\mathcal{R}$ increasing monotonically from $90.12\%$ ($N=10$) to $104.17\%$ ($N=100$).}
     \label{fig:es1_forecast_ret}
 \end{figure}

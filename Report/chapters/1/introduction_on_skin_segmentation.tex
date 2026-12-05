@@ -23,22 +23,22 @@ As demonstrated by Tundo~\emph{et al.}~\cite{tundo2025decentralized}—the basel
 
 \section{Problem Motivation: From Unfiltered Gossip (Mid-Sem~I) to Semantic Scalability (End-Sem~I)}
 
-In canonical peer-to-peer Gossip Learning~\cite{tundo2025decentralized}, each edge server serializes and transmits its complete model parameters to one-hop neighbors at every fixed synchronization interval, regardless of whether local training captured meaningful new behavior. Aggregate model-update traffic therefore scales linearly with overlay edge count, $\mathcal{O}(|E|)$, saturating shared edge links as deployments expand from small clusters ($N=10$) to city-scale meshes ($N=100$). At the same time, passive forecasting frameworks leave open how predicted load should drive autonomous runtime offloading—motivating the End-Semester~I investigation of semantic filtering alongside a targeted literature review of Agentic AI and Multi-Agent Reinforcement Learning (MARL).
+In canonical peer-to-peer Gossip Learning~\cite{tundo2025decentralized}, each edge node broadcasts its complete model parameters to one-hop neighbors at every fixed interval, regardless of update novelty. Synchronization traffic thus scales linearly as $\mathcal{O}(|E|)$, congesting shared wireless links as clusters grow from $N=10$ to $N=100$. Meanwhile, passive forecasters leave open how predictions should drive autonomous offloading—motivating semantic gating alongside an Agentic AI / MARL literature review.
 
 \section{Four-Part Project Roadmap, Scope, and End-Semester~I Objectives}
 
-This one-year Master's Thesis Project is structured into four sequential milestones, illustrated in Fig.~\ref{fig:mtp_roadmap}. During Part~1 (Mid-Semester~I), the baseline Tundo~\emph{et al.} Gossip Learning pipeline was studied and the initial semantic filtering concept was proposed without large-scale empirical validation. The current End-Semester~I report represents Part~2, while Parts~3 and~4 will incorporate autonomous RL-based task offloading in the second semester.
+This one-year Master's Thesis Project spans four sequential milestones (Fig.~\ref{fig:mtp_roadmap}). Part~1 (Mid-Sem~I) studied the Tundo~\emph{et al.} Gossip Learning baseline and proposed initial semantic filtering; this End-Sem~I report forms Part~2, while Parts~3 and~4 integrate proactive RL task offloading in Semester~II.
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.98\textwidth]{chapters/1/intfig/mtp_roadmap.pdf}
-    \caption{Four-milestone progression of the one-year Master's Thesis Project, highlighting Part~2 (End-Semester~I: APSM implementation, multi-scale validation across $N \in \{10, 50, 100\}$, and Agentic AI literature gap synthesis).}
+    \includegraphics[width=0.92\textwidth]{chapters/1/intfig/mtp_roadmap.pdf}
+    \caption{Four-milestone progression of the Master's Thesis Project, highlighting Part~2 (End-Semester~I: APSM implementation, $N \in \{10, 50, 100\}$ scalability, and Agentic AI gap synthesis).}
     \label{fig:mtp_roadmap}
 \end{figure}
 
-To maintain strict milestone clarity, this End-Semester~I report focuses exclusively on implemented forecasting results and next-stage offloading design analysis without claiming unimplemented RL simulation outcomes. Specifically, the End-Semester~I objectives are:
+To keep milestone boundaries clear, this report presents only validated forecasting outcomes and next-stage offloading design analysis without claiming unimplemented RL results. Our End-Sem~I objectives are:
 \begin{itemize}
-    \item To implement the split-head LSTM forecaster and the online, strictly causal \textbf{Adaptive Predictive-Semantic Mechanism (APSM)} with prequential noise thresholding and a deterministic heartbeat guard over 3-edge-connected Porto topologies.
-    \item To empirically validate APSM scalability across three network sizes ($N \in \{10, 50, 100\}$) over five random seeds on Alibaba Cluster Data v2017, quantifying wireless model payload reduction and Collaborative Gain Retention ($\mathcal{R}$).
-    \item To conduct a focused literature review of recent Agentic AI / MARL edge offloading studies~\cite{chen2023multi,adu2026decentralized,giannopoulos2026decoffee} and formulate the research gaps guiding Mid-Semester~II and End-Semester~II.
+    \item To implement the split-head LSTM forecaster and causal \textbf{Adaptive Predictive-Semantic Mechanism (APSM)} with prequential thresholding and a heartbeat guard over 3-edge-connected Porto topologies.
+    \item To validate APSM across $N \in \{10, 50, 100\}$ nodes over five seeds on Alibaba Cluster Data v2017, quantifying wireless payload savings and Collaborative Gain Retention ($\mathcal{R}$).
+    \item To review recent Agentic AI / MARL edge offloading studies~\cite{chen2023multi,adu2026decentralized,giannopoulos2026decoffee} and isolate the research gaps guiding Mid-Semester~II and End-Semester~II.
 \end{itemize}
