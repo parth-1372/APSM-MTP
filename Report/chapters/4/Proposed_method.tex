@@ -2,7 +2,7 @@
 \noindent \rule{6.6in}{0.01in}
 
 \textit{This chapter details the End-Semester~I technical implementation of the collaborative workload forecasting and semantic communication subsystem. It formalizes the 3-edge-connected Porto spatial topologies, the strictly causal Alibaba Cluster Data v2017 trace pipeline, the split-head LSTM forecaster with age-weighted gossip mixing, and the Adaptive Predictive-Semantic Mechanism (APSM) executed across $N \in \{10, 50, 100\}$ nodes.}
-\vspace{0.3cm}
+\newpage
 
 \section{Spatial Topologies and Trace-Driven Workload Pipeline}
 
@@ -64,7 +64,7 @@ While unfiltered Gossip Learning broadcasts $\boldsymbol{\theta}_i$ to every nei
 
 \begin{figure}[!ht]
     \centering
-    \includegraphics[width=0.66\textwidth]{chapters/4/methfig/apsm_workflow.pdf}
+    \includegraphics[width=0.92\textwidth]{chapters/4/methfig/apsm_workflow.pdf}
     \caption{Online APSM gating pipeline: $30\text{ s}$ causal residual evaluation, prequential threshold calculation, surprise latching with online adaptation, and $60\text{ s}$ transmission gating.}
     \label{fig:es1_apsm_flow}
 \end{figure}
@@ -91,7 +91,10 @@ Because residuals are scored every $30\text{ s}$ while gossip checks happen ever
         \text{SUPPRESS}, & \text{otherwise},
     \end{cases}
 \end{equation}
-where $c_i$ counts consecutive suppressed checks and $H = 5$ enforces a deterministic heartbeat broadcast every $300\text{ s}$ during quiet periods to prevent node isolation. Algorithm~\ref{alg:es1_apsm} summarizes this End-Semester~I online forecasting and semantic gossip protocol, which runs autonomously at each edge node $i$.
+where $c_i$ counts consecutive suppressed checks and $H = 5$ enforces a deterministic heartbeat broadcast every $300\text{ s}$ during quiet periods to prevent node isolation.
+
+\subsection{Online Execution Flow of the APSM Protocol}
+To clarify how residual scoring and gossip synchronization interact across time scales, Algorithm~\ref{alg:es1_apsm} details the complete step-by-step execution loop running autonomously at each edge node $i$. Every $30\text{ s}$ measurement bin updates the causal prediction residual, prequential threshold, and latched surprise state, whereas network transmissions occur strictly at $60\text{ s}$ checkpoints:
 
 \begin{algorithm}[H]
 \caption{End-Semester~I APSM-Gated Split-Head Gossip Forecasting Loop at Node $i$}
