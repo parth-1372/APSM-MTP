@@ -359,48 +359,6 @@ Integrates LSTM workload forecasts with Double Dueling DQN offloading; omits pee
 \end{SlideFrame}
 
 % ==============================================================================
-% PAGE 11: ALGORITHM 1
-% ==============================================================================
-\begin{SlideFrame}{Algorithm 1: Online APSM Gossip Forecasting Loop}{Proposed Methodology}
-\begin{minipage}[c]{0.64\textwidth}
-    \card[NavyBlue]{\linewidth}{6.45cm}{Distributed Execution at Each Edge Node $i$}{%
-        \scriptsize
-        \begin{algorithmic}[1]
-            \State Initialize split-head $\boldsymbol{\theta}_i$, window $\mathcal{W}_i$, $c_i \leftarrow 0$, $\text{surprise\_latched} \leftarrow \text{False}$
-            \For{each $30\text{ s}$ bin boundary $t = 1, \dots, N_{\text{bins}}$}
-                \State Deliver due peer frames $(\boldsymbol{\theta}_j, a_j)$ into $\text{inbox}_i$
-                \State Observe $y_i(t)$; compute $\varepsilon_i(t) = |y_i(t) - \hat{y}_i(t \mid t-1)|$
-                \State Compute $\tau_i(t) = 1.5\sigma(\mathcal{W}_{i, t-1}^{(50)})$; append $\varepsilon_i(t)$ to $\mathcal{W}_i$
-                \If{$|\mathcal{W}_i| \ge 10$ \textbf{and} $\varepsilon_i(t) > \tau_i(t)$}
-                    \State $\text{surprise\_latched} \leftarrow \text{True}$; run $2$ online gradient steps
-                \EndIf
-                \State Merge $\text{inbox}_i$ peers (Eq.~3.1); forecast $\hat{y}_i(t+1)$
-                \If{$t \bmod 2 = 0$ ($60\text{ s}$ gossip checkpoint)}
-                    \If{$|\mathcal{W}_i| < 10$ \textbf{or} $\text{surprise\_latched}$ \textbf{or} $c_i \ge 5$}
-                        \State Broadcast $\boldsymbol{\theta}_i$ ($56,920\text{ B}$); clear latch; $c_i \leftarrow 0$
-                    \Else
-                        \State Suppress ($0\text{ B}$); $c_i \leftarrow c_i + 1$
-                    \EndIf
-                \EndIf
-            \EndFor
-        \end{algorithmic}
-    }
-\end{minipage}%
-\hfill
-\begin{minipage}[c]{0.34\textwidth}
-    \card[GreenBd]{\linewidth}{6.45cm}{Operational Guarantees}{%
-        \small
-        \begin{itemize}\setlength\itemsep{11pt}
-            \item \textbf{No Self-Masking:} Threshold uses prior history $\mathcal{W}_{i,t-1}$ before appending spikes.
-            \item \textbf{Zero Missed Shifts:} Latch preserves odd-$30\text{ s}$ surprises until the $60\text{ s}$ check.
-            \item \textbf{Online Adaptation:} Updates $\boldsymbol{\theta}_i$ locally before peer sharing.
-            \item \textbf{Anti-Isolation:} Heartbeat $H{=}5$ syncs quiet nodes every $300\text{ s}$.
-        \end{itemize}
-    }
-\end{minipage}
-\end{SlideFrame}
-
-% ==============================================================================
 % PAGE 12: RESULTS I — COMMUNICATION SCALING
 % ==============================================================================
 \begin{SlideFrame}{Results I: Wireless Model Payload Scaling ($N \in \{10, 50, 100\}$)}{Scalability Results}
